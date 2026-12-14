@@ -7,7 +7,7 @@
  *  - 외부 API(주소가 다른 곳: Supabase 실시간 데이터, 카카오 지도/검색, 구글 폰트 CDN):
  *    손대지 않고 그대로 통과 → 캐시에 절대 담지 않음 (할인가·해피아워가 묵은 값으로 보이지 않도록)
  */
-const VERSION = 'sulssa-v1';
+const VERSION = 'sulssa-v2';
 const SHELL_CACHE = VERSION + '-shell';
 const STATIC_CACHE = VERSION + '-static';
 const SHELL_ASSETS = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png'];
