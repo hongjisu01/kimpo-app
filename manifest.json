@@ -1,11 +1,17 @@
 {
-  "name": "술싸 - 전국 술 할인 정보",
+  "id": "/",
+  "name": "술싸 · 우리 동네 술 할인",
   "short_name": "술싸",
-  "description": "내 주변 술 할인 정보를 한눈에",
+  "description": "김포·인천·수도권 소주, 맥주, 막걸리 할인 술집과 해피아워 정보를 한눈에. 내 주변 최저가 술집 찾기.",
+  "lang": "ko",
+  "dir": "ltr",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#1a1410",
   "theme_color": "#1a1410",
+  "categories": ["food", "lifestyle", "shopping"],
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }

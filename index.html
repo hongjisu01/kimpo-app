@@ -20,11 +20,13 @@
   <meta name="twitter:description" content="소주·맥주·막걸리 할인과 해피아워를 한눈에" />
   <meta name="twitter:image" content="https://kimpo-app.vercel.app/icon-512.png" />
   <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png" />
   <meta name="theme-color" content="#1a1410" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="술싸" />
-  <link rel="apple-touch-icon" href="/icon-192.png" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -465,6 +467,16 @@
     window.addEventListener('appinstalled', () => { installBtn.hidden = true; deferredPrompt = null })
 
     loadData()
+  </script>
+  <script>
+    // 서비스 워커 등록 (PWA 설치 · 오프라인 앱 셸 · TWA 요건)
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function (err) {
+          console.warn('[술싸] 서비스 워커 등록 실패:', err);
+        });
+      });
+    }
   </script>
 </body>
 </html>
