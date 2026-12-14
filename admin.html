@@ -490,6 +490,7 @@
             </div>
             <input type="text" id="add-category" placeholder="카테고리 (자동입력)" />
             <input type="text" id="add-address" class="full" placeholder="주소 (가게 선택시 자동입력)" readonly style="background:#f3f4f6" />
+            <input type="tel" id="add-phone" class="full" placeholder="전화번호 (가게 선택시 자동입력, 선택)" />
             <input type="number" id="add-lat" placeholder="위도 (자동입력)" step="any" style="background:#f3f4f6" readonly />
             <input type="number" id="add-lng" placeholder="경도 (자동입력)" step="any" style="background:#f3f4f6" readonly />
           </div>
@@ -563,6 +564,7 @@
     document.getElementById('add-lng').value = p.x || ''
     adminGeocode = { lat: parseFloat(p.y), lng: parseFloat(p.x) }
     window.adminPlaceUrl = p.place_url || null
+    document.getElementById('add-phone').value = p.phone || ''
     hideAdminSuggest()
   }
 
@@ -873,6 +875,7 @@
       const storeRow = { name, address, category: category || '기타' }
       if (!isNaN(lat)) storeRow.lat = lat
       if (!isNaN(lng)) storeRow.lng = lng
+      const phoneVal = (document.getElementById('add-phone')?.value || '').trim(); if (phoneVal) storeRow.phone = phoneVal
       const menuVal = (document.getElementById('add-menu')?.value || '').trim()
       if (menuVal) storeRow.menu = menuVal
       if (window.adminPlaceUrl) storeRow.place_url = window.adminPlaceUrl
@@ -888,7 +891,7 @@
       if (dealErr) throw dealErr
 
       alert('가게가 추가됐어요! 🎉')
-      document.getElementById('add-name').value = ''
+      document.getElementById('add-name').value = ''; document.getElementById('add-phone').value = ''
       document.getElementById('add-address').value = ''
       document.getElementById('add-category').value = ''
       document.getElementById('add-lat').value = ''
