@@ -370,10 +370,11 @@
   <div class="login-box">
     <div class="logo">🍺</div>
     <h1>술싸 관리자</h1>
-    <p>관리자 비밀번호를 입력해주세요</p>
-    <input type="password" id="pw-input" placeholder="비밀번호" />
+    <p>관리자 계정으로 로그인해주세요</p>
+    <input type="email" id="email-input" placeholder="이메일" autocomplete="username" style="margin-bottom:0.6rem" />
+    <input type="password" id="pw-input" placeholder="비밀번호" autocomplete="current-password" />
     <button onclick="doLogin()">로그인</button>
-    <p class="login-error" id="login-error">비밀번호가 틀렸습니다.</p>
+    <p class="login-error" id="login-error">이메일 또는 비밀번호가 틀렸습니다.</p>
   </div>
 </div>
 
@@ -502,7 +503,6 @@
 <script>
   const SUPABASE_URL = 'https://cmuwjuuvatuhmqohfngl.supabase.co'
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNtdXdqdXV2YXR1aG1xb2hmbmdsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyNjgzNzMsImV4cCI6MjA5NTg0NDM3M30.JcnU-wXdE_v1SFs8Ucs0Tf_tSmTQ_x1XGpesw0Kdml0'
-  const ADMIN_PW = '8565'
 
   const KAKAO_REST_KEY = '15572497d330a96e5460225ce3ee3963'
   const KIMPO_CENTER = { x: 126.7, y: 37.62, radius: 5000 }
@@ -566,22 +566,31 @@
   const { createClient } = supabase
   const db = createClient(SUPABASE_URL, SUPABASE_KEY)
 
-  function doLogin() {
-    const pw = document.getElementById('pw-input').value
-    if (pw === ADMIN_PW) {
-      document.getElementById('login-wrap').style.display = 'none'
-      document.getElementById('admin-wrap').style.display = 'block'
-      loadAll()
-    } else {
-      document.getElementById('login-error').style.display = 'block'
-    }
+  function showAdmin() {
+    document.getElementById('login-wrap').style.display = 'none'
+    document.getElementById('admin-wrap').style.display = 'block'
+    loadAll()
   }
+
+  // 관리자 로그인: Supabase 계정(이메일+비밀번호)으로 확인 — 비밀번호를 코드에 두지 않음
+  async function doLogin() {
+    const email = document.getElementById('email-input').value.trim()
+    const pw = document.getElementById('pw-input').value
+    document.getElementById('login-error').style.display = 'none'
+    const { error } = await db.auth.signInWithPassword({ email, password: pw })
+    if (error) { document.getElementById('login-error').style.display = 'block'; return }
+    showAdmin()
+  }
+
+  // 이미 로그인돼 있으면 바로 관리자 화면
+  db.auth.getSession().then(({ data }) => { if (data?.session) showAdmin() })
 
   document.getElementById('pw-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') doLogin()
   })
 
-  function doLogout() {
+  async function doLogout() {
+    await db.auth.signOut()
     document.getElementById('login-wrap').style.display = 'flex'
     document.getElementById('admin-wrap').style.display = 'none'
     document.getElementById('pw-input').value = ''
