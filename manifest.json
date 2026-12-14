@@ -15,5 +15,11 @@
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "screenshots": [
+    { "src": "/screenshots/home.png", "sizes": "480x945", "type": "image/png", "form_factor": "narrow", "label": "내 주변 할인 술집 한눈에" },
+    { "src": "/screenshots/store-detail.png", "sizes": "480x945", "type": "image/png", "form_factor": "narrow", "label": "가게별 할인가와 해피아워" },
+    { "src": "/screenshots/happy-hour.png", "sizes": "480x945", "type": "image/png", "form_factor": "narrow", "label": "지금 진행 중인 해피아워" },
+    { "src": "/screenshots/owner-register.png", "sizes": "480x945", "type": "image/png", "form_factor": "narrow", "label": "사장님 무료 등록" }
   ]
 }
