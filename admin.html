@@ -407,7 +407,8 @@
       <button class="tab-btn active" onclick="switchTab('stores', this)">가게 관리</button>
       <button class="tab-btn" onclick="switchTab('pending', this)">⏳ 승인 대기</button>
       <button class="tab-btn" onclick="switchTab('deals', this)">할인 정보</button>
-      <button class="tab-btn" onclick="switchTab('reports', this)">제보 관리</button>
+      <button class="tab-btn" id="flags-tab-btn" onclick="switchTab('flags', this)">🚩 신고</button>
+      <button class="tab-btn" onclick="switchTab('reports', this)">옛 제보</button>
       <button class="tab-btn" onclick="switchTab('add-store', this)">가게 추가</button>
     </div>
 
@@ -451,6 +452,18 @@
     </div>
 
     <!-- 제보 관리 -->
+    <div class="tab-panel" id="tab-flags">
+      <div class="section-card">
+        <div class="section-head">
+          <h2>신고 · 정보 변경 알림</h2>
+          <span class="count" id="flags-count">-</span>
+        </div>
+        <div class="overflow-x">
+          <div id="flags-table"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
     <div class="tab-panel" id="tab-reports">
       <div class="section-card">
         <div class="section-head">
@@ -598,6 +611,32 @@
 
   function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
 
+  function happyText(d) { const f = v => v ? String(v).slice(0, 5) : ''; if (d.happy_start && d.happy_end) return `${f(d.happy_start)}~${f(d.happy_end)}`; if (d.is_allday) return '하루 종일'; return '' }
+
+  // 🚩 신고함
+  let flagsData = []
+  async function loadFlags() {
+    const el = document.getElementById('flags-table'); if (!el) return
+    const { data, error } = await db.from('flags').select('*').order('created_at', { ascending: false })
+    if (error) { el.innerHTML = `<p class="empty">오류: ${esc(error.message)}</p>`; return }
+    flagsData = data || []
+    document.getElementById('flags-count').textContent = `${flagsData.length}건`
+    const fb = document.getElementById('flags-tab-btn'); if (fb) fb.textContent = flagsData.length ? `🚩 신고 (${flagsData.length})` : '🚩 신고'
+    if (!flagsData.length) { el.innerHTML = '<p class="empty">신고가 없습니다.</p>'; return }
+    const rIds = flagsData.filter(f => f.target_type === 'review').map(f => f.target_id)
+    const sIds = flagsData.filter(f => f.target_type === 'store').map(f => f.target_id)
+    const [rr, sr] = await Promise.all([rIds.length ? db.from('reviews').select('*').in('id', rIds) : { data: [] }, sIds.length ? db.from('stores').select('id,name,address').in('id', sIds) : { data: [] }])
+    const rBy = {}; (rr.data || []).forEach(r => rBy[String(r.id)] = r)
+    const sBy = {}; (sr.data || []).forEach(x => sBy[String(x.id)] = x)
+    el.innerHTML = `<table class="data-table"><thead><tr><th>종류</th><th>대상</th><th>신고 내용</th><th>날짜</th><th>처리</th></tr></thead><tbody>${flagsData.map(f => {
+      const isRev = f.target_type === 'review'; const r = rBy[f.target_id]; const st = sBy[f.target_id]
+      const target = isRev ? (r ? `<strong>${esc(r.nickname || '익명')}</strong> ★${r.rating || ''}<br><span style="font-size:0.78rem">${esc(r.comment || '(내용 없음)')}</span>` : '<span style="color:var(--muted)">이미 지운 후기</span>') : (st ? `<strong>${esc(st.name)}</strong><br><span style="font-size:0.75rem;color:var(--muted)">${esc(st.address || '')}</span>` : '<span style="color:var(--muted)">없는 가게</span>')
+      const acts = (isRev && r ? `<button class="del-btn" onclick="deleteFlaggedReview('${esc(f.target_id)}','${f.id}')">후기 삭제</button> ` : '') + `<button class="confirm-btn" onclick="resolveFlag('${f.id}')">처리 완료</button>`
+      return `<tr><td>${isRev ? '후기 신고' : '가게 정보'}</td><td>${target}</td><td style="font-size:0.82rem">${esc(f.reason)}</td><td style="font-size:0.75rem">${esc((f.created_at || '').slice(0, 10))}</td><td style="white-space:nowrap">${acts}</td></tr>` }).join('')}</tbody></table>`
+  }
+  async function resolveFlag(id) { const { error } = await db.from('flags').delete().eq('id', id); if (error) { alert('실패: ' + error.message); return } loadFlags() }
+  async function deleteFlaggedReview(reviewId, flagId) { if (!confirm('이 후기를 삭제할까요? 되돌릴 수 없어요.')) return; const { error } = await db.from('reviews').delete().eq('id', reviewId); if (error) { alert('삭제 실패: ' + error.message); return } await db.from('flags').delete().eq('target_type', 'review').eq('target_id', reviewId); loadFlags() }
+
   function switchTab(name, btn) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'))
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'))
@@ -621,7 +660,7 @@
   let reportsData = []
 
   async function loadAll() {
-    await Promise.all([loadStores(), loadDeals(), loadReports()])
+    await Promise.all([loadStores(), loadDeals(), loadReports(), loadFlags()])
     updateStats()
   }
 
@@ -659,7 +698,7 @@
           ${pendingData.map(s => `
             <tr>
               <td><strong>${esc(s.name || '-')}</strong></td>
-              <td style="font-size:0.8rem">${(dealsBy[s.id] || []).map(d => `${esc(d.drink_type || '')} ${Number(d.sale_price || 0).toLocaleString('ko-KR')}원${d['해피아워시간'] ? ` (${esc(d['해피아워시간'])})` : ''}`).join('<br>') || '-'}</td>
+              <td style="font-size:0.8rem">${(dealsBy[s.id] || []).map(d => `${esc(d.drink_type || '')} ${Number(d.sale_price || 0).toLocaleString('ko-KR')}원${happyText(d) ? ` (${esc(happyText(d))})` : ''}`).join('<br>') || '-'}</td>
               <td style="font-size:0.8rem">${s.is_owner ? `<strong style="color:#1d7a55">사장님</strong><br>${esc((ownerBy[String(s.id)] || {}).owner_name || '')} ${esc((ownerBy[String(s.id)] || {}).contact || '')}` : '손님 제보'}</td>
               <td style="font-size:0.8rem">${esc(s.address || '-')}</td>
               <td style="white-space:nowrap">
@@ -746,7 +785,7 @@
               <td>${drinkBadge(d.drink_type || d['술종류'])}</td>
               <td style="color:var(--danger); font-weight:700">${formatPrice(d.sale_price || d['할인가격'])}</td>
               <td style="color:var(--muted)">${formatPrice(d.original_price)}</td>
-              <td style="font-size:0.78rem">${d['해피아워시간'] || d.happy_hours || '-'}</td>
+              <td style="font-size:0.78rem">${esc(happyText(d)) || '-'}</td>
               <td><button class="del-btn" onclick="deleteDeal('${d.id}')">삭제</button></td>
             </tr>
           `).join('')}
@@ -843,7 +882,7 @@
 
       const dealRow = { store_id: newStore.id, drink_type: drinkType, sale_price: salePrice }
       if (origPrice) dealRow.original_price = origPrice
-      if (happy) dealRow['해피아워시간'] = happy
+      if (happy) { const m = happy.replace(/\s/g,'').match(/^(\d{1,2}):(\d{2})[~\-](\d{1,2}):(\d{2})$/); if (!m) { alert('해피아워는 17:00~19:00 처럼 적어주세요.'); return } dealRow.happy_start = `${m[1].padStart(2,'0')}:${m[2]}`; dealRow.happy_end = `${m[3].padStart(2,'0')}:${m[4]}` }
 
       const { error: dealErr } = await db.from('deals').insert(dealRow)
       if (dealErr) throw dealErr
