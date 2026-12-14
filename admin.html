@@ -596,6 +596,8 @@
     document.getElementById('pw-input').value = ''
   }
 
+  function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
+
   function switchTab(name, btn) {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'))
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'))
@@ -643,18 +645,23 @@
     renderPending()
   }
 
-  function renderPending() {
+  async function renderPending() {
     const el = document.getElementById('pending-table'); if (!el) return
     if (!pendingData.length) { el.innerHTML = '<p class="empty">승인 대기 중인 가게가 없습니다.</p>'; return }
+    const ids = pendingData.map(s => s.id)
+    const [dr, oc] = await Promise.all([db.from('deals').select('*').in('store_id', ids), db.from('owner_contacts').select('*')])
+    const dealsBy = {}; (dr.data || []).forEach(d => { (dealsBy[d.store_id] = dealsBy[d.store_id] || []).push(d) })
+    const ownerBy = {}; (oc.data || []).forEach(o => { ownerBy[String(o.store_id)] = o })
     el.innerHTML = `
       <table class="data-table">
-        <thead><tr><th>가게이름</th><th>주소</th><th>좌표</th><th>처리</th></tr></thead>
+        <thead><tr><th>가게이름</th><th>할인</th><th>구분</th><th>주소</th><th>처리</th></tr></thead>
         <tbody>
           ${pendingData.map(s => `
             <tr>
-              <td><strong>${s.name || '-'}</strong></td>
-              <td>${s.address || '-'}</td>
-              <td style="font-size:0.75rem; color:var(--muted)">${s.lat ? `${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}` : '없음'}</td>
+              <td><strong>${esc(s.name || '-')}</strong></td>
+              <td style="font-size:0.8rem">${(dealsBy[s.id] || []).map(d => `${esc(d.drink_type || '')} ${Number(d.sale_price || 0).toLocaleString('ko-KR')}원${d['해피아워시간'] ? ` (${esc(d['해피아워시간'])})` : ''}`).join('<br>') || '-'}</td>
+              <td style="font-size:0.8rem">${s.is_owner ? `<strong style="color:#1d7a55">사장님</strong><br>${esc((ownerBy[String(s.id)] || {}).owner_name || '')} ${esc((ownerBy[String(s.id)] || {}).contact || '')}` : '손님 제보'}</td>
+              <td style="font-size:0.8rem">${esc(s.address || '-')}</td>
               <td style="white-space:nowrap">
                 <button class="confirm-btn" onclick="approveStore('${s.id}')">✓ 승인</button>
                 <button class="del-btn" onclick="deleteStore('${s.id}', '${(s.name||'').replace(/'/g,"\\'")}')">거절</button>
