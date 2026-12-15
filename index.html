@@ -329,6 +329,18 @@
     .ma-btn { flex:1; min-width:6rem; text-align:center; padding:0.55rem 0.4rem; border-radius:12px; border:1px solid var(--border); background:var(--card); font-size:0.82rem; font-weight:700; color:var(--text); text-decoration:none; cursor:pointer; font-family:inherit; }
     .flag-link { background:none; border:none; color:var(--muted); font-size:0.7rem; text-decoration:underline; cursor:pointer; padding:0; font-family:inherit; }
     .flag-store { width:100%; margin-top:0.65rem; background:none; border:none; color:var(--muted); font-size:0.8rem; text-decoration:underline; cursor:pointer; font-family:inherit; }
+    /* 홈 리스트 더 슬림: 해피아워를 술값 칩과 한 줄로 */
+    #home-content .store-card { display: flex !important; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 0; padding: .5rem .75rem !important; }
+    #home-content .store-card > .card-head { flex: 0 0 100%; }
+    #home-content .store-card > .price-row { flex: 0 1 auto; margin: .3rem 0 0 !important; }
+    #home-content .store-card > .card-foot { flex: 0 1 auto; margin: .3rem 0 0 !important; }
+    #home-content .store-card > .no-deal { flex: 0 0 100%; margin: .25rem 0 0 !important; }
+    #home-content .card-meta-top .cat { display: none; }
+    #home-content .card-meta-top:empty, #home-content .card-meta-top:not(:has(*:not(.cat))) { display: none; }
+    #home-content .fav-btn { width: 28px !important; height: 28px !important; }
+    #home-content .fav-btn svg { width: 15px !important; height: 15px !important; }
+    #home-content .price-chip { padding: .12rem .5rem !important; }
+    #home-content .hh-pill { padding: .12rem .5rem !important; }
     /* 홈 리스트 슬림 */
     #home-content .card-list { gap: .5rem !important; }
     #home-content .store-card { padding: .65rem .8rem !important; margin: 0 !important; border-radius: 14px !important; }
