@@ -580,6 +580,20 @@
           layoutDone = true
           if (kakaoMap.getLevel() < 6) kakaoMap.setLevel(6)
           setTimeout(() => demoteOverlappingBubbles(container), 150)
+          // 확대(레벨 4 이하)하면 화면 안 모든 가게의 상호·술값을 말풍선으로, 겹치면 점으로
+          let t = null
+          kakao.maps.event.addListener(kakaoMap, 'idle', () => { clearTimeout(t); t = setTimeout(relayoutByZoom, 120) })
+        }
+        const relayoutByZoom = () => {
+          const zoomed = kakaoMap.getLevel() <= 4
+          const bnd = kakaoMap.getBounds()
+          const ids = new Set(zoomed
+            ? ranked.filter(r => { const c = storeCoords(r.store); return c && bnd.contain(new kakao.maps.LatLng(c.lat, c.lng)) }).map(r => String(storeId(r.store)))
+            : bubbles.map(r => String(storeId(r.store))))
+          kakaoOverlays.filter(o => !o.isMyLocation).forEach(o => o.setMap(null))
+          kakaoOverlays = kakaoOverlays.filter(o => o.isMyLocation)
+          ranked.forEach(({ store }) => buildStoreOverlay(store, ids.has(String(storeId(store)))))
+          setTimeout(() => demoteOverlappingBubbles(container), 50)
         }
         kakao.maps.event.addListener(kakaoMap, 'idle', layoutOnce)
         setTimeout(layoutOnce, 1500)
