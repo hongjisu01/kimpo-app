@@ -408,6 +408,7 @@
       <button class="tab-btn" onclick="switchTab('pending', this)">⏳ 승인 대기</button>
       <button class="tab-btn" onclick="switchTab('deals', this)">할인 정보</button>
       <button class="tab-btn" id="flags-tab-btn" onclick="switchTab('flags', this)">🚩 신고</button>
+      <button class="tab-btn" onclick="switchTab('visits', this); loadVisits()">📈 방문자</button>
       <button class="tab-btn" onclick="switchTab('reports', this)">옛 제보</button>
       <button class="tab-btn" onclick="switchTab('add-store', this)">가게 추가</button>
     </div>
@@ -461,6 +462,13 @@
         <div class="overflow-x">
           <div id="flags-table"><div class="spinner"></div></div>
         </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-visits">
+      <div class="section-card">
+        <div class="section-head"><h2>방문자 통계</h2><span class="count">최근 14일 · 한국시간</span></div>
+        <div id="visits-box"><div class="spinner"></div></div>
       </div>
     </div>
 
@@ -617,6 +625,15 @@
 
   // 🚩 신고함
   let flagsData = []
+  async function loadVisits() {
+    const el = document.getElementById('visits-box'); if (!el) return
+    const { data, error } = await db.rpc('visit_stats')
+    if (error) { el.innerHTML = `<p class="empty">오류: ${esc(error.message)}<br>방문기록.sql을 먼저 실행했는지 확인하세요.</p>`; return }
+    const d = data || {}; const max = Math.max(1, ...(d.daily || []).map(x => x.visits))
+    const card = (t, v, s) => `<div style="flex:1;min-width:120px;background:#f9fafb;border-radius:12px;padding:12px"><div style="font-size:.75rem;color:#6b7280">${t}</div><div style="font-size:1.5rem;font-weight:800">${v}</div><div style="font-size:.72rem;color:#6b7280">${s}</div></div>`
+    el.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">${card('오늘', d.today_uniq + '명', '방문 ' + d.today + '회')}${card('최근 7일', d.d7_uniq + '명', '방문 ' + d.d7 + '회')}${card('최근 30일', d.d30_uniq + '명', '순 방문자')}${card('전체', d.total_uniq + '명', '방문 ' + d.total + '회')}</div>` +
+      `<table class="data-table"><thead><tr><th>날짜</th><th>방문자</th><th>방문</th><th style="width:45%"></th></tr></thead><tbody>${(d.daily || []).map(x => `<tr><td>${esc(x.day)}</td><td>${x.uniq}명</td><td>${x.visits}회</td><td><div style="background:#f97316;height:10px;border-radius:5px;width:${Math.round(x.visits / max * 100)}%"></div></td></tr>`).join('')}</tbody></table>`
+  }
   async function loadFlags() {
     const el = document.getElementById('flags-table'); if (!el) return
     const { data, error } = await db.from('flags').select('*').order('created_at', { ascending: false })

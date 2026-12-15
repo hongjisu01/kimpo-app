@@ -343,6 +343,8 @@
     .fs-custom input { width:100%; padding:.8rem; border:1px solid #ddd; border-radius:12px; font-size:16px; font-family:inherit; box-sizing:border-box; }
     .fs-close { background:none; border:none; color:#888; padding:.5rem; font-family:inherit; cursor:pointer; }
   </style>
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
   <div class="app">
@@ -650,6 +652,8 @@
     })
     window.addEventListener('appinstalled', () => { installBtn.hidden = true; deferredPrompt = null })
 
+    // 익명 방문 기록 (랜덤 ID, 개인정보 없음) — 탭 세션당 1회
+    try { if (!sessionStorage.getItem('sulssa_v')) { sessionStorage.setItem('sulssa_v', '1'); let vid = localStorage.getItem('sulssa_vid'); if (!vid) { vid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).slice(0, 36); localStorage.setItem('sulssa_vid', vid) } db.from('visits').insert({ visitor: vid }).then(() => {}, () => {}) } } catch (e) {}
     loadData()
   </script>
   <script>
