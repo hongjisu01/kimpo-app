@@ -324,6 +324,18 @@
     .ma-btn { flex:1; min-width:6rem; text-align:center; padding:0.55rem 0.4rem; border-radius:12px; border:1px solid var(--border); background:var(--card); font-size:0.82rem; font-weight:700; color:var(--text); text-decoration:none; cursor:pointer; font-family:inherit; }
     .flag-link { background:none; border:none; color:var(--muted); font-size:0.7rem; text-decoration:underline; cursor:pointer; padding:0; font-family:inherit; }
     .flag-store { width:100%; margin-top:0.65rem; background:none; border:none; color:var(--muted); font-size:0.8rem; text-decoration:underline; cursor:pointer; font-family:inherit; }
+    #ptr { position:fixed; top:0; left:50%; margin-left:-70px; width:140px; text-align:center; padding:0.45rem 0; background:#fff; border-radius:999px; box-shadow:0 2px 10px rgba(0,0,0,.18); font-size:.78rem; color:#555; z-index:150; transform:translateY(-60px); transition:transform .2s; pointer-events:none; }
+    .flag-sheet { display:none; position:fixed; inset:0; background:rgba(20,14,10,.55); z-index:300; align-items:flex-end; justify-content:center; }
+    .flag-sheet.show { display:flex; }
+    .flag-box { width:100%; max-width:480px; background:#fff; border-radius:18px 18px 0 0; padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:.5rem; }
+    .fs-title { font-weight:700; font-size:1rem; margin-bottom:.2rem; }
+    .fs-btn { width:100%; padding:.85rem; border:1px solid #e5ddd3; background:#faf6f1; border-radius:12px; font-size:.95rem; font-family:inherit; cursor:pointer; color:#222; }
+    .fs-btn:active { background:#f0e6da; }
+    .fs-btn.alt { background:#fff; }
+    .fs-btn.go { background:var(--primary, #e8590c); color:#fff; border:none; font-weight:700; }
+    .fs-custom { display:flex; flex-direction:column; gap:.5rem; }
+    .fs-custom input { width:100%; padding:.8rem; border:1px solid #ddd; border-radius:12px; font-size:16px; font-family:inherit; box-sizing:border-box; }
+    .fs-close { background:none; border:none; color:#888; padding:.5rem; font-family:inherit; cursor:pointer; }
   </style>
 </head>
 <body>
@@ -375,6 +387,8 @@
   </div>
   <div class="modal-overlay" id="modal-overlay"><div class="modal-box"><button class="modal-x" aria-label="닫기" onclick="closeModal()">✕</button><div class="modal-handle"></div><div id="modal-content"></div></div></div>
   <div class="toast" id="toast"></div>
+  <div id="ptr"></div>
+  <div class="flag-sheet" id="flag-sheet"><div class="flag-box" id="flag-box"></div></div>
   <div class="ios-guide" id="ios-guide">
     <div class="ios-guide-box">
       <h3>📲 홈 화면에 추가</h3>
@@ -438,7 +452,28 @@
     function openModal(store) { const id = storeId(store); const name = pick(store, 'name') || '이름 없음'; const addr = pick(store, 'address') || '—'; const cat = pick(store, 'category') || ''; const sd = getDealsForStore(id); const favHeart = isFav(id) ? '❤️ 즐겨찾기됨' : '🤍 즐겨찾기'; const dealRows = sd.map(d => { const type = dealType(d); const price = formatPrice(dealPrice(d)); const h = dealHappy(d); return `<div class="modal-deal-row"><span class="modal-deal-type">${esc(type||'-')}</span><div style="text-align:right"><div class="modal-deal-price">${esc(price||'-')}</div>${h ? `<div style="font-size:0.75rem;color:var(--muted);margin-top:0.2rem">${isHappyHourNow(d) ? '⏰ 지금 해피아워!' : '⏰ ' + esc(h)}</div>` : ''}</div></div>` }).join(''); document.getElementById('modal-content').innerHTML = `${renderHappyBadge(sd)}<div class="modal-name">${esc(name)}</div>${store.is_owner ? '<div style="margin-bottom:0.4rem"><span class="owner-badge">✓ 사장님이 직접 등록한 정보</span></div>' : ''}<div class="modal-addr">📍 ${esc(addr)}</div><div class="modal-actions">${storeCoords(store) ? `<a class="ma-btn" href="https://map.kakao.com/link/to/${encodeURIComponent(name)},${storeCoords(store).lat},${storeCoords(store).lng}" target="_blank" rel="noopener">🧭 길찾기</a>` : ""}${pick(store, "phone") ? `<a class="ma-btn" href="tel:${esc(String(pick(store, "phone")).replace(/[^\d+]/g, ""))}">📞 전화</a>` : ""}<button class="ma-btn" onclick="copyText(${esc(JSON.stringify(addr))})">📋 주소 복사</button></div>${cat ? `<div style="margin-bottom:0.5rem"><span class="badge badge-cat">${esc(cat)}</span></div>` : ''}<div class="modal-section-title">할인 정보</div><div>${dealRows || '<p style="color:var(--muted);font-size:0.9rem;padding:0.5rem 0">등록된 할인 정보가 없습니다.</p>'}</div>${buildMenuSection(store)}${buildReviewSection(id)}<button class="modal-share-btn" onclick="shareKakao(window.currentModalStore)">💬 카카오톡으로 공유하기</button><button class="review-submit" style="background:${isFav(id) ? '#fee2e2' : 'var(--bg)'};color:${isFav(id) ? '#dc2626' : 'var(--text)'};margin-top:0.65rem" onclick="handleModalFav('${esc(String(id))}')">${favHeart}</button><button class="flag-store" onclick="flagItem('store','${esc(String(id))}')">가격이 바뀌었거나 폐업했나요? 알려주기</button><button class="modal-close" onclick="closeModal()">닫기</button>`; window.currentModalStore = store; const ov = document.getElementById('modal-overlay'); if (!ov.classList.contains('show')) { try { history.pushState({ sulssaModal: 1 }, '', '?store=' + encodeURIComponent(id)) } catch {} } ov.classList.add('show') }
     function buildMenuSection(store) { const menu = pick(store, 'menu'); const url = pick(store, 'place_url'); if (!menu && !url) return ''; let html = '<div class="modal-section-title">주메뉴</div>'; if (menu) html += `<p style="font-size:0.9rem;line-height:1.5;padding:0.2rem 0 0.5rem">${esc(menu)}</p>`; if (url) html += `<a href="${esc(url)}" target="_blank" rel="noopener" class="menu-link-btn">📋 카카오맵에서 메뉴·사진 보기</a>`; return html }
     function handleModalFav(id) { toggleFav(id); openModal(window.currentModalStore); renderHome(); if (document.getElementById('panel-fav').classList.contains('active')) renderFav() }
-    async function flagItem(type, id) { const reason = prompt(type === 'review' ? '이 후기를 신고하는 이유를 적어주세요 (예: 욕설, 광고, 거짓 정보)' : '어떤 점이 달라졌나요? (예: 소주 3,500원으로 올랐어요 / 폐업했어요)'); if (reason === null) return; const r = reason.trim(); if (!r) { showToast('내용을 적어주세요'); return } const { error } = await db.from('flags').insert({ target_type: type, target_id: String(id), reason: r.slice(0, 200) }); showToast(error ? '전송 실패, 잠시 후 다시 시도해주세요' : '알려주셔서 고마워요! 확인 후 반영할게요 🙏') }
+    async function sendFlag(type, id, reason) { const r = String(reason || '').trim(); if (!r) { showToast('내용을 적어주세요'); return false } const { error } = await db.from('flags').insert({ target_type: type, target_id: String(id), reason: r.slice(0, 200) }); showToast(error ? '전송 실패, 잠시 후 다시 시도해주세요' : '알려주셔서 고마워요! 확인 후 반영할게요 🙏'); return !error }
+    function closeFlagSheet() { document.getElementById('flag-sheet').classList.remove('show') }
+    function flagItem(type, id) {
+      const opts = type === 'review' ? ['욕설·비방', '광고', '거짓 정보'] : ['할인 끝났어요', '가격 바뀜', '폐업했어요']
+      const sh = document.getElementById('flag-sheet'), box = document.getElementById('flag-box')
+      box.innerHTML = `<div class="fs-title">${type === 'review' ? '이 후기를 왜 신고하나요?' : '어떤 점이 달라졌나요?'}</div>` + opts.map(o => `<button class="fs-btn" data-r="${o}">${o}</button>`).join('') + `<button class="fs-btn alt" id="fs-custom">직접 입력</button><div class="fs-custom" id="fs-custom-box" hidden><input id="fs-input" maxlength="200" placeholder="내용을 적어주세요 (예: 소주 3,500원으로 올랐어요)" /><button class="fs-btn go" id="fs-send">보내기</button></div><button class="fs-close" id="fs-cancel">닫기</button>`
+      sh.classList.add('show')
+      box.querySelectorAll('.fs-btn[data-r]').forEach(b => b.onclick = async () => { closeFlagSheet(); await sendFlag(type, id, b.dataset.r) })
+      box.querySelector('#fs-custom').onclick = () => { document.getElementById('fs-custom-box').hidden = false; document.getElementById('fs-input').focus() }
+      box.querySelector('#fs-send').onclick = async () => { const v = document.getElementById('fs-input').value; if (await sendFlag(type, id, v)) closeFlagSheet() }
+      box.querySelector('#fs-cancel').onclick = closeFlagSheet
+    }
+    document.addEventListener('click', e => { if (e.target.id === 'flag-sheet') closeFlagSheet() })
+    // 아이폰 당겨서 새로고침
+    ;(function () {
+      let sy = 0, pulling = false, dist = 0
+      const ind = document.getElementById('ptr')
+      const blocked = () => document.getElementById('modal-overlay').classList.contains('show') || document.getElementById('flag-sheet').classList.contains('show') || false
+      window.addEventListener('touchstart', e => { if (window.scrollY <= 0 && !blocked() && !e.target.closest('#nearby-map, .nearby-map-wrap, input, textarea')) { sy = e.touches[0].clientY; pulling = true; dist = 0 } else pulling = false }, { passive: true })
+      window.addEventListener('touchmove', e => { if (!pulling) return; dist = e.touches[0].clientY - sy; if (dist > 0 && window.scrollY <= 0) { const d = Math.min(dist * 0.5, 80); ind.style.transform = `translateY(${d - 50}px)`; ind.textContent = dist > 110 ? '놓으면 새로고침 ↻' : '↓ 당겨서 새로고침' } else { ind.style.transform = ''; } }, { passive: true })
+      window.addEventListener('touchend', async () => { if (!pulling) return; pulling = false; if (dist > 110 && window.scrollY <= 0) { ind.textContent = '새로고침 중...'; ind.style.transform = 'translateY(14px)'; try { await loadData() } catch (e) {} showToast('새로 불러왔어요'); setTimeout(() => ind.style.transform = '', 300) } else ind.style.transform = '' })
+    })()
     function copyText(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => showToast('📋 복사했어요')).catch(() => prompt('복사해서 쓰세요', t)) }
     function hideModal() { document.getElementById('modal-overlay').classList.remove('show') }
     function closeModal() { if (history.state && history.state.sulssaModal) history.back(); else hideModal() }
