@@ -321,6 +321,13 @@
     .owner-badge { display:inline-flex; align-items:center; gap:0.2rem; font-size:0.7rem; font-weight:700; color:#1d7a55; background:#e6f5ee; border-radius:999px; padding:0.1rem 0.45rem; }
     .legal-foot { text-align:center; font-size:0.72rem; color:var(--muted); margin:1.4rem 0 0.4rem; }
     .legal-foot a { color: var(--muted); }
+
+    #age-gate[hidden]{display:none!important}
+    #age-gate{position:fixed;inset:0;z-index:99999;background:rgba(20,12,6,.94);display:flex;align-items:center;justify-content:center;padding:1.2rem}
+    #age-gate .box{background:#fffaf3;border-radius:20px;padding:1.6rem 1.3rem;max-width:340px;width:100%;text-align:center}
+    #age-gate h2{font-size:1.25rem;margin:0 0 .3rem} #age-gate p{font-size:.85rem;color:#6b5a4a;line-height:1.55;margin:.3rem 0 1rem;word-break:keep-all}
+    #age-gate button{display:block;width:100%;border:0;border-radius:12px;padding:.85rem;font-size:.95rem;font-weight:700;cursor:pointer}
+    #age-gate .yes{background:#e8872a;color:#fff;margin-bottom:.5rem} #age-gate .no{background:#eee4d6;color:#6b5a4a}
     .site-foot { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
     .legal-notice { text-align:center; font-size:0.68rem; line-height:1.6; color:var(--muted); word-break:keep-all; text-wrap:balance; }
     .modal-box { position: relative; }
@@ -425,6 +432,12 @@
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
+  <div id="age-gate" hidden><div class="box"><div style="font-size:2rem">🍺</div><h2>술싸</h2><p>이 서비스는 주류 가격 정보를 담고 있어<br><b>만 19세 이상</b>만 이용할 수 있어요.<br>지나친 음주는 건강을 해칩니다.</p><button class="yes" id="age-yes">만 19세 이상이에요</button><button class="no" id="age-no">아니에요</button></div></div>
+  <script>(function(){var g=document.getElementById('age-gate'),ok=false;try{ok=localStorage.getItem('sulssa_19')==='1'}catch(e){}
+  if(!ok){g.hidden=false;document.documentElement.style.overflow='hidden';}
+  document.getElementById('age-yes').onclick=function(){try{localStorage.setItem('sulssa_19','1')}catch(e){}g.hidden=true;document.documentElement.style.overflow='';};
+  document.getElementById('age-no').onclick=function(){location.href='https://www.google.com';};})();</script>
+
   <div class="app">
     <header class="topbar"><div class="brand-row"><h1>술싸</h1><span class="est">SULSSA</span><span class="est" id="reporter-badge" hidden style="margin-left:6px"></span></div><p>우리 동네 술 할인 · 해피아워</p><div class="hero-stats"><div class="hero-stat"><b id="stat-stores">–</b><span>할인 가게</span></div><div class="hero-stat live"><b id="stat-happy">–</b><span>지금 해피아워</span></div><div class="hero-stat"><b id="stat-soju">–</b><span>최저 소주</span></div></div><button id="install-btn" class="install-btn" hidden>📲 홈 화면에 추가</button></header>
     <main>
