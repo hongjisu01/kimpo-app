@@ -329,6 +329,9 @@
     .ma-btn { flex:1; min-width:6rem; text-align:center; padding:0.55rem 0.4rem; border-radius:12px; border:1px solid var(--border); background:var(--card); font-size:0.82rem; font-weight:700; color:var(--text); text-decoration:none; cursor:pointer; font-family:inherit; }
     .flag-link { background:none; border:none; color:var(--muted); font-size:0.7rem; text-decoration:underline; cursor:pointer; padding:0; font-family:inherit; }
     .flag-store { width:100%; margin-top:0.65rem; background:none; border:none; color:var(--muted); font-size:0.8rem; text-decoration:underline; cursor:pointer; font-family:inherit; }
+    .search-pin { pointer-events: none; display: flex; flex-direction: column; align-items: center; }
+    .search-pin span { background: #1c1410; color: #ffc46b; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+    .search-pin::after { content: ''; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid #1c1410; }
     .mr-close { display: block; width: 100%; text-align: right; padding: .45rem .8rem; border: none; border-bottom: 1px solid #f0e8de; background: #faf6f1; color: #888; font-size: .75rem; font-family: inherit; cursor: pointer; border-radius: 14px 14px 0 0; }
     #nearby-content .card-list { gap: .45rem !important; }
     .nearby-card.slim { padding: .6rem .8rem !important; margin-bottom: .45rem !important; border-radius: 14px !important; }
@@ -638,13 +641,18 @@
         const bounds = new kakao.maps.LatLngBounds()
         bounds.extend(new kakao.maps.LatLng(userLat, userLng))
         bubbles.forEach(({ store }) => { const c = storeCoords(store); if (c) bounds.extend(new kakao.maps.LatLng(c.lat, c.lng)) })
-        kakaoMap.setBounds(bounds, 96, 36, 44, 36)
+        if (nearbySearchLabel) {
+          // 검색한 곳이 지도 중심: 그 위치로 이동 + 핀 표시
+          kakaoMap.setCenter(new kakao.maps.LatLng(userLat, userLng)); kakaoMap.setLevel(4)
+          const pin = document.createElement('div'); pin.className = 'search-pin'; pin.innerHTML = '<span>' + esc(nearbySearchLabel) + '</span>'
+          new kakao.maps.CustomOverlay({ map: kakaoMap, position: new kakao.maps.LatLng(userLat, userLng), content: pin, yAnchor: 1, zIndex: 9 })
+        } else kakaoMap.setBounds(bounds, 96, 36, 44, 36)
         // 지도가 다 그려진 뒤에: 너무 확대되어 한 블록만 보이지 않게 + 겹치는 말풍선은 점 핀으로
         let layoutDone = false
         const layoutOnce = () => {
           if (layoutDone) return
           layoutDone = true
-          if (kakaoMap.getLevel() < 6) kakaoMap.setLevel(6)
+          if (!nearbySearchLabel && kakaoMap.getLevel() < 6) kakaoMap.setLevel(6)
           setTimeout(() => demoteOverlappingBubbles(container), 150)
           // 확대(레벨 4 이하)하면 화면 안 모든 가게의 상호·술값을 말풍선으로, 겹치면 점으로
           let t = null
