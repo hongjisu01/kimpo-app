@@ -329,6 +329,7 @@
     .ma-btn { flex:1; min-width:6rem; text-align:center; padding:0.55rem 0.4rem; border-radius:12px; border:1px solid var(--border); background:var(--card); font-size:0.82rem; font-weight:700; color:var(--text); text-decoration:none; cursor:pointer; font-family:inherit; }
     .flag-link { background:none; border:none; color:var(--muted); font-size:0.7rem; text-decoration:underline; cursor:pointer; padding:0; font-family:inherit; }
     .flag-store { width:100%; margin-top:0.65rem; background:none; border:none; color:var(--muted); font-size:0.8rem; text-decoration:underline; cursor:pointer; font-family:inherit; }
+    .mr-close { display: block; width: 100%; text-align: right; padding: .45rem .8rem; border: none; border-bottom: 1px solid #f0e8de; background: #faf6f1; color: #888; font-size: .75rem; font-family: inherit; cursor: pointer; border-radius: 14px 14px 0 0; }
     #nearby-content .card-list { gap: .45rem !important; }
     .nearby-card.slim { padding: .6rem .8rem !important; margin-bottom: .45rem !important; border-radius: 14px !important; }
     .nearby-card.slim .nb-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -701,14 +702,21 @@
       const mine = stores.filter(st => String(pick(st, 'name') || '').toLowerCase().includes(ql) || String(pick(st, 'address') || '').toLowerCase().includes(ql)).slice(0, 5)
       const row = (attrs, t, sub) => `<button type="button" class="mr-row" ${attrs}><b>${t}</b><span>${sub}</span></button>`
       let html = mine.map(st => row(`data-sid="${esc(String(storeId(st)))}"`, '🍺 ' + esc(pick(st, 'name')), esc(pick(st, 'address') || ''))).join('')
-      box.hidden = false; box.innerHTML = html + '<div class="mr-note">장소 찾는 중...</div>'
+      box.hidden = false; box.innerHTML = '<button type="button" class="mr-close" aria-label="닫기">✕ 닫기</button>' + html + '<div class="mr-note">장소 찾는 중...</div>'
       try {
         const places = (await searchPlacesKeyword(q)).slice(0, 4)
         html += places.map(pl => row(`data-lat="${esc(pl.y)}" data-lng="${esc(pl.x)}" data-name="${esc(pl.place_name)}"`, '📍 ' + esc(pl.place_name), esc(pl.address_name || ''))).join('')
       } catch (err) {}
-      box.innerHTML = html || '<div class="mr-note">검색 결과가 없어요</div>'
+      box.innerHTML = '<button type="button" class="mr-close" aria-label="닫기">✕ 닫기</button>' + (html || '<div class="mr-note">검색 결과가 없어요</div>')
     })
+    const hideMapResults = () => { const b = document.getElementById('map-results'); if (b) b.hidden = true }
+    const outsideMapSearch = e => { if (!e.target.closest || !e.target.closest('#map-search, #map-results')) hideMapResults() }
+    document.addEventListener('touchstart', outsideMapSearch, { passive: true })
+    document.addEventListener('mousedown', outsideMapSearch)
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') hideMapResults() })
+    document.addEventListener('input', e => { if (e.target.id === 'map-q' && !e.target.value.trim()) hideMapResults() })
     document.addEventListener('click', async e => {
+      if (e.target.closest('.mr-close')) { hideMapResults(); return }
       const r = e.target.closest('.mr-row'); if (!r) return
       const box = document.getElementById('map-results'); box.hidden = true
       if (r.dataset.sid) {
