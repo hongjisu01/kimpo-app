@@ -329,6 +329,22 @@
     .ma-btn { flex:1; min-width:6rem; text-align:center; padding:0.55rem 0.4rem; border-radius:12px; border:1px solid var(--border); background:var(--card); font-size:0.82rem; font-weight:700; color:var(--text); text-decoration:none; cursor:pointer; font-family:inherit; }
     .flag-link { background:none; border:none; color:var(--muted); font-size:0.7rem; text-decoration:underline; cursor:pointer; padding:0; font-family:inherit; }
     .flag-store { width:100%; margin-top:0.65rem; background:none; border:none; color:var(--muted); font-size:0.8rem; text-decoration:underline; cursor:pointer; font-family:inherit; }
+    /* 홈 리스트 슬림 */
+    #home-content .card-list { gap: .5rem !important; }
+    #home-content .store-card { padding: .65rem .8rem !important; margin: 0 !important; border-radius: 14px !important; }
+    #home-content .card-head { gap: .5rem; align-items: center; }
+    #home-content .card-meta-top { margin: 0 0 .1rem !important; font-size: .68rem !important; }
+    #home-content .card-head h3 { font-size: .95rem !important; margin: 0 !important; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #home-content .card-head .addr { margin: .1rem 0 0 !important; font-size: .73rem !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #home-content .fav-btn { width: 32px !important; height: 32px !important; }
+    #home-content .fav-btn svg { width: 17px !important; height: 17px !important; }
+    #home-content .price-row { display: flex; flex-wrap: wrap; gap: 4px !important; margin: .45rem 0 0 !important; }
+    #home-content .price-chip { display: inline-flex !important; align-items: baseline; gap: .35rem; min-width: 0 !important; padding: .18rem .55rem !important; border-radius: 999px !important; }
+    #home-content .price-chip .pc-type, #home-content .price-chip .pc-price { display: inline !important; font-size: .74rem !important; }
+    #home-content .price-chip .pc-price { font-weight: 800; }
+    #home-content .card-foot { margin-top: .35rem !important; }
+    #home-content .hh-pill { padding: .15rem .55rem !important; font-size: .7rem !important; }
+    #home-content .no-deal { margin: .4rem 0 0 !important; font-size: .75rem !important; }
     .search-pin { pointer-events: none; display: flex; flex-direction: column; align-items: center; }
     .search-pin span { background: #1c1410; color: #ffc46b; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
     .search-pin::after { content: ''; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid #1c1410; }
