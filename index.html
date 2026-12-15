@@ -713,6 +713,9 @@
       box.hidden = false; box.innerHTML = '<button type="button" class="mr-close" aria-label="닫기">✕ 닫기</button>' + html + '<div class="mr-note">장소 찾는 중...</div>'
       try {
         const places = (await searchPlacesKeyword(q)).slice(0, 4)
+        const nameHit = mine.some(st => String(pick(st, 'name') || '').toLowerCase().includes(ql))
+        // 장소(역·동네)를 찾았고 같은 이름의 가게가 없으면 바로 그 위치로 이동
+        if (places.length && !nameHit) { const pl = places[0], lat = parseFloat(pl.y), lng = parseFloat(pl.x); if (isFinite(lat) && isFinite(lng)) { box.hidden = true; document.getElementById('map-q').blur(); renderNearby(lat, lng, pl.place_name); return } }
         html += places.map(pl => row(`data-lat="${esc(pl.y)}" data-lng="${esc(pl.x)}" data-name="${esc(pl.place_name)}"`, '📍 ' + esc(pl.place_name), esc(pl.address_name || ''))).join('')
       } catch (err) {}
       box.innerHTML = '<button type="button" class="mr-close" aria-label="닫기">✕ 닫기</button>' + (html || '<div class="mr-note">검색 결과가 없어요</div>')
