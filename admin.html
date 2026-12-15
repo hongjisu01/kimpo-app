@@ -469,6 +469,8 @@
       <div class="section-card">
         <div class="section-head"><h2>방문자 통계</h2><span class="count">최근 14일 · 한국시간</span></div>
         <div id="visits-box"><div class="spinner"></div></div>
+        <h2 style="margin:18px 0 8px;font-size:1rem">🔥 인기 가게 (30일 조회수 TOP 10)</h2><div id="views-box"></div>
+        <h2 style="margin:18px 0 8px;font-size:1rem">🛠 최근 앱 오류</h2><div id="errors-box"></div>
       </div>
     </div>
 
@@ -633,6 +635,10 @@
     const card = (t, v, s) => `<div style="flex:1;min-width:120px;background:#f9fafb;border-radius:12px;padding:12px"><div style="font-size:.75rem;color:#6b7280">${t}</div><div style="font-size:1.5rem;font-weight:800">${v}</div><div style="font-size:.72rem;color:#6b7280">${s}</div></div>`
     el.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">${card('오늘', d.today_uniq + '명', '방문 ' + d.today + '회')}${card('최근 7일', d.d7_uniq + '명', '방문 ' + d.d7 + '회')}${card('최근 30일', d.d30_uniq + '명', '순 방문자')}${card('전체', d.total_uniq + '명', '방문 ' + d.total + '회')}</div>` +
       `<table class="data-table"><thead><tr><th>날짜</th><th>방문자</th><th>방문</th><th style="width:45%"></th></tr></thead><tbody>${(d.daily || []).map(x => `<tr><td>${esc(x.day)}</td><td>${x.uniq}명</td><td>${x.visits}회</td><td><div style="background:#f97316;height:10px;border-radius:5px;width:${Math.round(x.visits / max * 100)}%"></div></td></tr>`).join('')}</tbody></table>`
+    const vb = document.getElementById('views-box'); const { data: vt, error: ve } = await db.rpc('store_view_top')
+    vb.innerHTML = ve ? `<p class="empty">${esc(ve.message)} (추가기능.sql 실행 필요)</p>` : ((vt || []).length ? `<table class="data-table"><thead><tr><th>가게</th><th>조회</th></tr></thead><tbody>${vt.map(x => `<tr><td>${esc(x.name)}</td><td>${x.views}회</td></tr>`).join('')}</tbody></table>` : '<p class="empty">아직 조회 기록이 없어요</p>')
+    const eb = document.getElementById('errors-box'); const { data: er, error: ee } = await db.from('app_errors').select('*').order('created_at', { ascending: false }).limit(30)
+    eb.innerHTML = ee ? `<p class="empty">${esc(ee.message)} (추가기능.sql 실행 필요)</p>` : ((er || []).length ? `<table class="data-table"><thead><tr><th>시각</th><th>오류</th><th>기기</th></tr></thead><tbody>${er.map(x => `<tr><td style="font-size:.75rem;white-space:nowrap">${esc((x.created_at || '').slice(5, 16).replace('T', ' '))}</td><td style="font-size:.8rem">${esc(x.message)}</td><td style="font-size:.7rem;color:#6b7280">${esc((x.ua || '').slice(0, 50))}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">오류 기록 없음 👍</p>')
   }
   async function loadFlags() {
     const el = document.getElementById('flags-table'); if (!el) return
