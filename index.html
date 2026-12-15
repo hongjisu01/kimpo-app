@@ -569,7 +569,7 @@
       const id = String(storeId(store)); const name = pick(store, 'name') || '가게'
       const el = document.createElement('div')
       if (isBubble) {
-        el.className = 'kakao-overlay' + (kakaoMap.getLevel() <= 4 ? ' compact' : '')
+        el.className = 'kakao-overlay' + ' compact'
         el.innerHTML = `<div class="ov-name">🍺 ${esc(name)}</div><div class="ov-deal">${esc(buildStoreDealSummary(id))}</div>`
       } else {
         el.className = 'kakao-dot'
@@ -629,9 +629,9 @@
         const relayoutByZoom = () => {
           const zoomed = kakaoMap.getLevel() <= 4
           const bnd = kakaoMap.getBounds()
-          const ids = new Set(zoomed
-            ? ranked.filter(r => { const c = storeCoords(r.store); return c && bnd.contain(new kakao.maps.LatLng(c.lat, c.lng)) }).map(r => String(storeId(r.store)))
-            : bubbles.map(r => String(storeId(r.store))))
+          const inView = ranked.filter(r => { const c = storeCoords(r.store); return c && bnd.contain(new kakao.maps.LatLng(c.lat, c.lng)) }).map(r => String(storeId(r.store)))
+          // 확대: 전부 말풍선 / 기본: 가까운 순으로 자리가 나는 만큼만 말풍선, 나머진 점
+          const ids = new Set(zoomed ? inView : inView.slice(0, 14))
           kakaoOverlays.filter(o => !o.isMyLocation).forEach(o => o.setMap(null))
           kakaoOverlays = kakaoOverlays.filter(o => o.isMyLocation)
           ranked.forEach(({ store }) => buildStoreOverlay(store, ids.has(String(storeId(store)))))
