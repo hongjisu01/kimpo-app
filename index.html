@@ -329,6 +329,17 @@
     .ma-btn { flex:1; min-width:6rem; text-align:center; padding:0.55rem 0.4rem; border-radius:12px; border:1px solid var(--border); background:var(--card); font-size:0.82rem; font-weight:700; color:var(--text); text-decoration:none; cursor:pointer; font-family:inherit; }
     .flag-link { background:none; border:none; color:var(--muted); font-size:0.7rem; text-decoration:underline; cursor:pointer; padding:0; font-family:inherit; }
     .flag-store { width:100%; margin-top:0.65rem; background:none; border:none; color:var(--muted); font-size:0.8rem; text-decoration:underline; cursor:pointer; font-family:inherit; }
+    .toast { bottom: calc(var(--tab-h) + var(--safe-b) + 28px); }
+    /* 하단 탭: 떠 있는 다크 필 */
+    .tabbar { width: calc(100% - 28px); max-width: 452px; bottom: calc(10px + var(--safe-b)); height: 64px; padding: 6px; padding-bottom: 6px; border: 1px solid rgba(255,179,71,0.18); border-radius: 26px; background: linear-gradient(180deg, rgba(42,31,24,0.96), rgba(24,17,12,0.97)); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(20,10,0,0.38), inset 0 1px 0 rgba(255,255,255,0.06); gap: 4px; }
+    .tabbar .tab-btn { position: relative; border-radius: 20px; color: #9c8f82; font-size: 0.66rem; letter-spacing: 0.01em; transition: color .2s, background .2s, transform .15s; padding: 0.3rem; gap: 0.18rem; }
+    .tabbar .tab-btn:active { transform: scale(0.94); }
+    .tabbar .tab-btn.active { color: #ffc46b; background: linear-gradient(180deg, rgba(255,179,71,0.20), rgba(255,179,71,0.08)); box-shadow: inset 0 0 0 1px rgba(255,179,71,0.28); }
+    .tabbar .tab-btn.active .ico { color: #ffb347; }
+    .tabbar .tab-btn .ico svg { width: 22px; height: 22px; }
+    body { padding-bottom: 0; }
+    #home-content, #nearby-content, #tab-home, .tab-content { scroll-margin-bottom: 90px; }
+    .legal-foot { margin-bottom: 96px; }
     .sortbar { display:flex; gap:8px; margin:0 0 .8rem; }
     .sortbar select { flex:1; min-width:0; padding:.55rem .6rem; border:1px solid #e5ddd3; border-radius:12px; background:#fff; font-size:.85rem; font-family:inherit; color:#333; }
     .modal-overlay { touch-action: none; overscroll-behavior: contain; }
