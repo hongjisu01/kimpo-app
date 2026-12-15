@@ -329,6 +329,14 @@
     .ma-btn { flex:1; min-width:6rem; text-align:center; padding:0.55rem 0.4rem; border-radius:12px; border:1px solid var(--border); background:var(--card); font-size:0.82rem; font-weight:700; color:var(--text); text-decoration:none; cursor:pointer; font-family:inherit; }
     .flag-link { background:none; border:none; color:var(--muted); font-size:0.7rem; text-decoration:underline; cursor:pointer; padding:0; font-family:inherit; }
     .flag-store { width:100%; margin-top:0.65rem; background:none; border:none; color:var(--muted); font-size:0.8rem; text-decoration:underline; cursor:pointer; font-family:inherit; }
+    /* 좌우로 흔들림 방지 */
+    html, body { max-width: 100%; overflow-x: hidden; overscroll-behavior-x: none; }
+    body { position: relative; }
+    main, .tab-content, .tab-panel { max-width: 100%; overflow-x: hidden; }
+    .filters { touch-action: pan-x pan-y; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+    .nearby-map, .nearby-map-wrap { max-width: 100%; }
+    body { touch-action: manipulation; }
+    img, svg, video, iframe { max-width: 100%; }
     .drink-row .drink-vol { width: 4.4rem !important; flex: 0 0 4.4rem !important; padding: .5rem .4rem; border: 1px solid var(--border); border-radius: 8px; font-size: .78rem; font-family: inherit; box-sizing: border-box; }
     .drink-vol:disabled { opacity: .45; }
     .toast { bottom: calc(var(--tab-h) + var(--safe-b) + 28px); }
