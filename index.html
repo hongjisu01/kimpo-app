@@ -455,7 +455,7 @@
     function parsePriceToInt(v) { const n = parseInt(String(v).replace(/[^\d]/g, ''), 10); return isNaN(n) ? null : n }
     function getDealsForStore(id) { return deals.filter(d => String(dealStoreId(d)) === String(id)) }
     function isHappyHourDeal(d) { const t = dealHappy(d); return t != null && String(t).trim() !== '' }
-    function matchFilter(d, f) { if (f === '전체') return true; if (f === '해피아워') return isHappyHourDeal(d); return dealType(d) === f }
+    function matchFilter(d, f) { if (f === '전체') return true; if (f === '해피아워') return isHappyHourDeal(d); return String(dealType(d) || '').includes(f) }
     function filteredDealsForStore(store, f) { return getDealsForStore(storeId(store)).filter(d => matchFilter(d, f)) }
     function storeVisible(store, f) { if (f === '전체') return true; return filteredDealsForStore(store, f).length > 0 }
     function parseHappyHour(str) { if (!str) return null; const m = str.match(/(\d{1,2}):(\d{2})[~\-](\d{1,2}):(\d{2})/); if (!m) return null; return { startH: +m[1], startM: +m[2], endH: +m[3], endM: +m[4] } }
