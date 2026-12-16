@@ -220,6 +220,7 @@
     .kakao-overlay .ov-name { font-weight: 700; color: var(--text); margin-bottom: 2px; }
     .kakao-overlay .ov-deal { color: #c2410c; font-weight: 600; }
     .kakao-overlay.compact { padding: 4px 8px; min-width: 0; font-size: 11px; border-radius: 8px; white-space: nowrap; }
+    .kakao-overlay.shifted::after { display:none }
     .kakao-overlay.compact::after { bottom: -6px; border-width: 6px; }
     .kakao-overlay .ov-more { color: var(--muted); font-size: 11px; margin-top: 2px; }
     .my-location-marker { width: 18px; height: 18px; background: #2563eb; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(37,99,235,0.4); }
@@ -654,11 +655,22 @@
       const proj = kakaoMap.getProjection(); const cw = container.clientWidth, ch = container.clientHeight
       const placed = []
       kakaoOverlays.filter(o => o.isBubble).forEach(o => {
+        const el = o.getContent(); const w = (el && el.offsetWidth) || BUBBLE_W, hh = (el && el.offsetHeight) || BUBBLE_H
         const pt = proj.containerPointFromCoords(o.getPosition())
-        const rect = { x1: pt.x - BUBBLE_W / 2, y1: pt.y - 1.3 * BUBBLE_H, x2: pt.x + BUBBLE_W / 2, y2: pt.y - 0.3 * BUBBLE_H }
-        const clipped = rect.y1 < 0 || rect.x1 < -8 || rect.x2 > cw + 8 || rect.y2 > ch
-        const hit = placed.some(r => rect.x2 + 4 >= r.x1 && rect.x1 - 4 <= r.x2 && rect.y2 + 4 >= r.y1 && rect.y1 - 4 <= r.y2)
-        if (!clipped && !hit) { placed.push(rect); return }
+        // 기본 위치(점 위) → 더 위 → 아래 → 왼쪽 → 오른쪽 순으로 빈자리를 찾는다
+        const cands = [[0, 0], [0, -(hh + 4)], [0, hh * 1.6 + 4], [-(w / 2 + 12), hh * 0.8], [w / 2 + 12, hh * 0.8], [0, -(hh * 2 + 8)], [0, hh * 2.6 + 8]]
+        for (const [dx, dy] of cands) {
+          const rect = { x1: pt.x - w / 2 + dx, y1: pt.y - 1.3 * hh + dy, x2: pt.x + w / 2 + dx, y2: pt.y - 0.3 * hh + dy }
+          const clipped = rect.y1 < 0 || rect.x1 < -8 || rect.x2 > cw + 8 || rect.y2 > ch
+          const hit = placed.some(r => rect.x2 + 3 >= r.x1 && rect.x1 - 3 <= r.x2 && rect.y2 + 3 >= r.y1 && rect.y1 - 3 <= r.y2)
+          if (clipped || hit) continue
+          placed.push(rect)
+          if (dx || dy) {
+            el.style.transform = `translate(${Math.round(dx)}px,${Math.round(dy)}px)`; el.classList.add('shifted')
+            const st0 = stores.find(s => String(storeId(s)) === o.storeId); if (st0) buildStoreOverlay(st0, false)
+          }
+          return
+        }
         o.setMap(null)
         kakaoOverlays = kakaoOverlays.filter(x => x !== o)
         const st = stores.find(s => String(storeId(s)) === o.storeId)
@@ -701,15 +713,15 @@
           kakao.maps.event.addListener(kakaoMap, 'idle', () => { clearTimeout(t); t = setTimeout(relayoutByZoom, 120) })
         }
         const relayoutByZoom = () => {
-          const zoomed = kakaoMap.getLevel() <= 4
+          const zoomed = kakaoMap.getLevel() <= 5
           const bnd = kakaoMap.getBounds()
           const inView = ranked.filter(r => { const c = storeCoords(r.store); return c && bnd.contain(new kakao.maps.LatLng(c.lat, c.lng)) }).map(r => String(storeId(r.store)))
           // 확대: 전부 말풍선 / 기본: 가까운 순으로 자리가 나는 만큼만 말풍선, 나머진 점
-          const ids = new Set(zoomed ? inView : inView.slice(0, 14))
+          const ids = new Set(zoomed ? inView : inView.slice(0, 20))
           kakaoOverlays.filter(o => !o.isMyLocation).forEach(o => o.setMap(null))
           kakaoOverlays = kakaoOverlays.filter(o => o.isMyLocation)
           ranked.forEach(({ store }) => buildStoreOverlay(store, ids.has(String(storeId(store)))))
-          if (!zoomed) setTimeout(() => demoteOverlappingBubbles(container), 50)
+          setTimeout(() => demoteOverlappingBubbles(container), 50)
         }
         kakao.maps.event.addListener(kakaoMap, 'idle', layoutOnce)
         setTimeout(layoutOnce, 1500)
