@@ -784,8 +784,8 @@
       try {
         const places = (await findPlaces(q)).slice(0, 4)
         const nameHit = mine.some(st => String(pick(st, 'name') || '').toLowerCase().includes(ql))
-        // 장소(역·동네)를 찾았고 같은 이름의 가게가 없으면 바로 그 위치로 이동
-        if (places.length && !nameHit) { const pl = places[0], lat = parseFloat(pl.y), lng = parseFloat(pl.x); if (isFinite(lat) && isFinite(lng)) { box.hidden = true; document.getElementById('map-q').blur(); try { await renderNearby(lat, lng, pl.place_name) } catch (er) { box.hidden = false; box.innerHTML = '<div class="mr-note">지도 이동 오류: ' + esc(er.message || er) + '</div>'; logErr('mapsearch ' + (er.message || er)) } return } }
+        // 장소(역·동네)를 찾았고 같은 이름의 가게가 없거나, 지하철역이면 바로 그 위치로 이동
+        const stationHit = places.find(p => p.category_group_code === 'SW8' || /역$/.test(String(p.place_name || '').split(' ')[0])); if (places.length && (!nameHit || stationHit)) { const pl = stationHit || places[0], lat = parseFloat(pl.y), lng = parseFloat(pl.x); if (isFinite(lat) && isFinite(lng)) { box.hidden = true; document.getElementById('map-q').blur(); try { await renderNearby(lat, lng, pl.place_name) } catch (er) { box.hidden = false; box.innerHTML = '<div class="mr-note">지도 이동 오류: ' + esc(er.message || er) + '</div>'; logErr('mapsearch ' + (er.message || er)) } return } }
         html += places.map(pl => row(`data-lat="${esc(pl.y)}" data-lng="${esc(pl.x)}" data-name="${esc(pl.place_name)}"`, '📍 ' + esc(pl.place_name), esc(pl.address_name || ''))).join('')
       } catch (err) {}
       box.innerHTML = '<button type="button" class="mr-close" aria-label="닫기">✕ 닫기</button>' + (html || '<div class="mr-note">검색 결과가 없어요' + (lastPlaceErr ? '<br><small>(' + esc(lastPlaceErr) + ')</small>' : '') + '</div>')
