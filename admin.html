@@ -660,6 +660,17 @@
       const acts = (isRev && r ? `<button class="del-btn" onclick="deleteFlaggedReview('${esc(f.target_id)}','${f.id}')">후기 삭제</button> ` : '') + (!isRev && st ? `<button class="del-btn" onclick="deleteFlaggedStore('${esc(f.target_id)}','${esc(st.name).replace(/'/g, '')}')">가게 삭제(폐업)</button> ` : '') + `<button class="confirm-btn" onclick="resolveFlag('${f.id}')">처리 완료</button>`
       return `<tr><td>${isRev ? '후기 신고' : '가게 정보'}</td><td>${target}</td><td style="font-size:0.82rem">${esc(f.reason)}</td><td style="font-size:0.75rem">${esc((f.created_at || '').slice(0, 10))}</td><td style="white-space:nowrap">${acts}</td></tr>` }).join('')}</tbody></table>`
   }
+  // Supabase는 한 번에 1,000행까지만 주므로 끝까지 나눠서 받는다
+  async function fetchAll(table, cols, order) {
+    const PAGE = 1000; let all = []
+    for (let from = 0; ; from += PAGE) {
+      let q = db.from(table).select(cols); (order || []).forEach(x => { q = q.order(x.col, { ascending: x.asc }) })
+      const r = await q.range(from, from + PAGE - 1)
+      if (r.error) return { data: null, error: r.error }
+      const rows = r.data || []; all = all.concat(rows); if (rows.length < PAGE) break
+    }
+    return { data: all, error: null }
+  }
   async function saveFlagDeal(id, btn) { const p = parseInt(btn.previousElementSibling.value, 10); if (!p || p <= 0) { alert('가격을 숫자로 입력해주세요.'); return } const { error } = await db.from('deals').update({ sale_price: p }).eq('id', id); if (error) { alert('저장 실패: ' + error.message); return } btn.textContent = '✓ 저장됨'; setTimeout(() => { btn.textContent = '저장' }, 1500) }
   async function delFlagDeal(id) { if (!confirm('이 할인 항목을 삭제할까요?')) return; const { error } = await db.from('deals').delete().eq('id', id); if (error) { alert('삭제 실패: ' + error.message); return } loadFlags() }
   async function deleteFlaggedStore(storeId, name) { if (!confirm(`"${name}" 가게를 삭제할까요?\n할인 정보와 신고도 함께 지워지고 되돌릴 수 없어요.`)) return; await db.from('deals').delete().eq('store_id', storeId); const { error } = await db.from('stores').delete().eq('id', storeId); if (error) { alert('삭제 실패: ' + error.message); return } await db.from('flags').delete().eq('target_type', 'store').eq('target_id', storeId); loadFlags() }
@@ -702,7 +713,7 @@
 
   let pendingData = []
   async function loadStores() {
-    const { data, error } = await db.from('stores').select('*').order('created_at', { ascending: false })
+    const { data, error } = await fetchAll('stores', '*', [{ col: 'created_at', asc: false }, { col: 'id', asc: true }])
     if (error) { document.getElementById('stores-table').innerHTML = `<p class="empty">오류: ${error.message}</p>`; return }
     const all = data || []
     storesData = all.filter(s => s.is_approved !== false)
@@ -785,7 +796,7 @@
   }
 
   async function loadDeals() {
-    const { data, error } = await db.from('deals').select('*, stores(name)').order('created_at', { ascending: false })
+    const { data, error } = await fetchAll('deals', '*, stores(name)', [{ col: 'created_at', asc: false }, { col: 'id', asc: true }])
     if (error) { document.getElementById('deals-table').innerHTML = `<p class="empty">오류: ${error.message}</p>`; return }
     dealsData = data || []
     document.getElementById('deals-count').textContent = `${dealsData.length}개`
