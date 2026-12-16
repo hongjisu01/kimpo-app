@@ -329,6 +329,8 @@
     #age-gate h2{font-size:1.25rem;margin:0 0 .3rem} #age-gate p{font-size:.85rem;color:#6b5a4a;line-height:1.55;margin:.3rem 0 1rem;word-break:keep-all}
     #age-gate button{display:block;width:100%;border:0;border-radius:12px;padding:.85rem;font-size:.95rem;font-weight:700;cursor:pointer}
     #age-gate .yes{background:#e8872a;color:#fff;margin-bottom:.5rem} #age-gate .no{background:#eee4d6;color:#6b5a4a}
+    .faq{margin-bottom:.7rem;font-size:.78rem;color:var(--muted)} .faq summary{cursor:pointer;text-align:center;font-weight:600;padding:.4rem 0;list-style:none} .faq summary::-webkit-details-marker{display:none}
+    .faq dl{margin:.4rem 0 0;padding:.7rem .9rem;background:#fffaf3;border:1px solid var(--border);border-radius:12px} .faq dt{font-weight:700;color:var(--text);margin-top:.5rem} .faq dt:first-child{margin-top:0} .faq dd{margin:.15rem 0 0;line-height:1.5} .faq a{color:#c2410c}
     .site-foot { margin-top: 1rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
     .legal-notice { text-align:center; font-size:0.68rem; line-height:1.6; color:var(--muted); word-break:keep-all; text-wrap:balance; }
     .modal-box { position: relative; }
@@ -476,7 +478,7 @@
       <p class="legal-foot">제보 내용은 확인 후 공개돼요 · <a href="/terms" target="_blank">이용약관</a> · <a href="/privacy" target="_blank">개인정보처리방침</a></p></section>
       <section id="panel-nearby" class="panel"><div id="nearby-content"><div class="status-box"><p>내 주변 탭을 누르면 가까운 가게를 보여드려요.</p></div></div></section>
       <section id="panel-fav" class="panel"><div id="fav-content"></div></section>
-      <footer class="site-foot"><p class="legal-notice">만 19세 이상 이용 가능 · 주류 직접 판매·중개 없음 · 지나친 음주는 뇌졸중, 기억력 손상이나 치매를 유발합니다.</p></footer>
+      <footer class="site-foot"><details class="faq"><summary>❓ 자주 묻는 질문 · 문의</summary><dl><dt>가격이 실제와 달라요</dt><dd>가게 상세 화면의 "알려주기"를 누르면 확인 후 고쳐요.</dd><dt>우리 가게를 올리고 싶어요</dt><dd>제보하기 탭에서 손님 제보를 하거나, 사장님이면 "사장님이세요?"로 등록해 주세요.</dd><dt>해피아워는 어떻게 보이나요</dt><dd>가게가 알려준 시간 기준이며, 진행 중이면 "지금 해피아워"로 먼저 보여줘요.</dd><dt>내 위치가 저장되나요</dt><dd>거리 계산에만 쓰고 서버에는 저장하지 않아요.</dd><dt>문의</dt><dd><a href="mailto:sulssa_app@naver.com">sulssa_app@naver.com</a> · <a href="/privacy">개인정보처리방침</a> · <a href="/terms">이용약관</a></dd></dl></details><p class="legal-notice">만 19세 이상 이용 가능 · 주류 직접 판매·중개 없음 · 지나친 음주는 뇌졸중, 기억력 손상이나 치매를 유발합니다.</p></footer>
     </main>
     <nav class="tabbar">
       <button type="button" class="tab-btn active" data-tab="home"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span><span>홈</span></button>
