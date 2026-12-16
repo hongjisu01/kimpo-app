@@ -362,6 +362,8 @@
       .stat-grid { grid-template-columns: repeat(3, 1fr); }
     }
   </style>
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
 </head>
 <body>
 
@@ -557,8 +559,8 @@
     if (!places.length) { ul.style.display = 'none'; return }
     ul.innerHTML = places.map((p, i) => `
       <li onclick="selectAdminPlace(${i})" style="padding:0.65rem 0.85rem; border-bottom:1px solid var(--border); cursor:pointer; font-size:0.85rem;">
-        <strong style="display:block; font-weight:700">${p.place_name || ''}</strong>
-        <span style="font-size:0.75rem; color:var(--muted)">${p.road_address_name || p.address_name || ''}</span>
+        <strong style="display:block; font-weight:700">${esc(p.place_name || '')}</strong>
+        <span style="font-size:0.75rem; color:var(--muted)">${esc(p.road_address_name || p.address_name || '')}</span>
       </li>
     `).join('')
     ul.style.display = 'block'
@@ -642,7 +644,7 @@
   }
   async function loadFlags() {
     const el = document.getElementById('flags-table'); if (!el) return
-    const { data, error } = await db.from('flags').select('*').order('created_at', { ascending: false })
+    const { data, error } = await fetchAll('flags', '*', [{ col: 'created_at', asc: false }, { col: 'id', asc: true }])
     if (error) { el.innerHTML = `<p class="empty">오류: ${esc(error.message)}</p>`; return }
     flagsData = data || []
     document.getElementById('flags-count').textContent = `${flagsData.length}건`
@@ -657,7 +659,7 @@
     el.innerHTML = `<table class="data-table"><thead><tr><th>종류</th><th>대상</th><th>신고 내용</th><th>날짜</th><th>처리</th></tr></thead><tbody>${flagsData.map(f => {
       const isRev = f.target_type === 'review'; const r = rBy[f.target_id]; const st = sBy[f.target_id]
       const target = isRev ? (r ? `<strong>${esc(r.nickname || '익명')}</strong> ★${r.rating || ''}<br><span style="font-size:0.78rem">${esc(r.comment || '(내용 없음)')}</span>` : '<span style="color:var(--muted)">이미 지운 후기</span>') : (st ? `<strong>${esc(st.name)}</strong><br><span style="font-size:0.75rem;color:var(--muted)">${esc(st.address || '')}</span>` + (dBy[String(st.id)] || []).map(d => `<div style="margin-top:6px;font-size:0.8rem;white-space:nowrap">${esc(d.drink_type)} <input type="number" value="${d.sale_price}" style="width:5.2rem;padding:3px 5px">원 <button class="confirm-btn" onclick="saveFlagDeal('${d.id}',this)">저장</button> <button class="del-btn" onclick="delFlagDeal('${d.id}')">삭제</button></div>`).join('') : '<span style="color:var(--muted)">없는 가게</span>')
-      const acts = (isRev && r ? `<button class="del-btn" onclick="deleteFlaggedReview('${esc(f.target_id)}','${f.id}')">후기 삭제</button> ` : '') + (!isRev && st ? `<button class="del-btn" onclick="deleteFlaggedStore('${esc(f.target_id)}','${esc(st.name).replace(/'/g, '')}')">가게 삭제(폐업)</button> ` : '') + `<button class="confirm-btn" onclick="resolveFlag('${f.id}')">처리 완료</button>`
+      const acts = (isRev && r ? `<button class="del-btn" onclick="deleteFlaggedReview('${esc(f.target_id)}','${f.id}')">후기 삭제</button> ` : '') + (!isRev && st ? `<button class="del-btn" onclick="deleteFlaggedStore('${esc(f.target_id)}')">가게 삭제(폐업)</button> ` : '') + `<button class="confirm-btn" onclick="resolveFlag('${f.id}')">처리 완료</button>`
       return `<tr><td>${isRev ? '후기 신고' : '가게 정보'}</td><td>${target}</td><td style="font-size:0.82rem">${esc(f.reason)}</td><td style="font-size:0.75rem">${esc((f.created_at || '').slice(0, 10))}</td><td style="white-space:nowrap">${acts}</td></tr>` }).join('')}</tbody></table>`
   }
   // Supabase는 한 번에 1,000행까지만 주므로 끝까지 나눠서 받는다
@@ -673,7 +675,7 @@
   }
   async function saveFlagDeal(id, btn) { const p = parseInt(btn.previousElementSibling.value, 10); if (!p || p <= 0) { alert('가격을 숫자로 입력해주세요.'); return } const { error } = await db.from('deals').update({ sale_price: p }).eq('id', id); if (error) { alert('저장 실패: ' + error.message); return } btn.textContent = '✓ 저장됨'; setTimeout(() => { btn.textContent = '저장' }, 1500) }
   async function delFlagDeal(id) { if (!confirm('이 할인 항목을 삭제할까요?')) return; const { error } = await db.from('deals').delete().eq('id', id); if (error) { alert('삭제 실패: ' + error.message); return } loadFlags() }
-  async function deleteFlaggedStore(storeId, name) { if (!confirm(`"${name}" 가게를 삭제할까요?\n할인 정보와 신고도 함께 지워지고 되돌릴 수 없어요.`)) return; await db.from('deals').delete().eq('store_id', storeId); const { error } = await db.from('stores').delete().eq('id', storeId); if (error) { alert('삭제 실패: ' + error.message); return } await db.from('flags').delete().eq('target_type', 'store').eq('target_id', storeId); loadFlags() }
+  async function deleteFlaggedStore(storeId) { const st0 = (storesData || []).find(x => String(x.id) === String(storeId)); const name = st0 ? st0.name : '이'; if (!confirm(`"${name}" 가게를 삭제할까요?\n할인 정보와 신고도 함께 지워지고 되돌릴 수 없어요.`)) return; await db.from('deals').delete().eq('store_id', storeId); const { error } = await db.from('stores').delete().eq('id', storeId); if (error) { alert('삭제 실패: ' + error.message); return } await db.from('flags').delete().eq('target_type', 'store').eq('target_id', storeId); loadFlags() }
   async function resolveFlag(id) { const { error } = await db.from('flags').delete().eq('id', id); if (error) { alert('실패: ' + error.message); return } loadFlags() }
   async function deleteFlaggedReview(reviewId, flagId) { if (!confirm('이 후기를 삭제할까요? 되돌릴 수 없어요.')) return; const { error } = await db.from('reviews').delete().eq('id', reviewId); if (error) { alert('삭제 실패: ' + error.message); return } await db.from('flags').delete().eq('target_type', 'review').eq('target_id', reviewId); loadFlags() }
 
@@ -687,7 +689,7 @@
   function drinkBadge(type) {
     const map = { '소주': 'soju', '맥주': 'beer', '막걸리': 'makgeolli' }
     const cls = map[type] || 'other'
-    return `<span class="badge badge-${cls}">${type || '-'}</span>`
+    return `<span class="badge badge-${cls}">${esc(type || '-')}</span>`
   }
 
   function formatPrice(p) {
@@ -714,7 +716,7 @@
   let pendingData = []
   async function loadStores() {
     const { data, error } = await fetchAll('stores', '*', [{ col: 'created_at', asc: false }, { col: 'id', asc: true }])
-    if (error) { document.getElementById('stores-table').innerHTML = `<p class="empty">오류: ${error.message}</p>`; return }
+    if (error) { document.getElementById('stores-table').innerHTML = `<p class="empty">오류: ${esc(error.message)}</p>`; return }
     const all = data || []
     storesData = all.filter(s => s.is_approved !== false)
     pendingData = all.filter(s => s.is_approved === false)
@@ -728,7 +730,8 @@
     const el = document.getElementById('pending-table'); if (!el) return
     if (!pendingData.length) { el.innerHTML = '<p class="empty">승인 대기 중인 가게가 없습니다.</p>'; return }
     const ids = pendingData.map(s => s.id)
-    const [dr, oc] = await Promise.all([db.from('deals').select('*').in('store_id', ids), db.from('owner_contacts').select('*')])
+    const [dr, oc, mm] = await Promise.all([db.from('deals').select('*').in('store_id', ids), db.from('owner_contacts').select('*'), db.from('store_memos').select('store_id,memo').in('store_id', ids.map(String))])
+    const memoBy = {}; (mm.data || []).forEach(m => { memoBy[String(m.store_id)] = m.memo })
     const dealsBy = {}; (dr.data || []).forEach(d => { (dealsBy[d.store_id] = dealsBy[d.store_id] || []).push(d) })
     const ownerBy = {}; (oc.data || []).forEach(o => { ownerBy[String(o.store_id)] = o })
     el.innerHTML = `
@@ -740,10 +743,10 @@
               <td><strong>${esc(s.name || '-')}</strong></td>
               <td style="font-size:0.8rem">${(dealsBy[s.id] || []).map(d => `${esc(d.drink_type || '')} ${Number(d.sale_price || 0).toLocaleString('ko-KR')}원${happyText(d) ? ` (${esc(happyText(d))})` : ''}`).join('<br>') || '-'}</td>
               <td style="font-size:0.8rem">${s.is_owner ? `<strong style="color:#1d7a55">사장님</strong><br>${esc((ownerBy[String(s.id)] || {}).owner_name || '')} ${esc((ownerBy[String(s.id)] || {}).contact || '')}` : '손님 제보'}</td>
-              <td style="font-size:0.8rem">${esc(s.address || '-')}</td>
+              <td style="font-size:0.8rem">${esc(s.address || '-')}${memoBy[String(s.id)] ? `<br><span style="color:var(--muted)">📝 ${esc(memoBy[String(s.id)])}</span>` : ''}</td>
               <td style="white-space:nowrap">
                 <button class="confirm-btn" onclick="approveStore('${s.id}')">✓ 승인</button>
-                <button class="del-btn" onclick="deleteStore('${s.id}', '${(s.name||'').replace(/'/g,"\\'")}')">거절</button>
+                <button class="del-btn" onclick="deleteStore('${s.id}')">거절</button>
               </td>
             </tr>
           `).join('')}
@@ -775,11 +778,11 @@
         <tbody>
           ${storesData.map(s => `
             <tr>
-              <td><strong>${s.name || '-'}</strong></td>
-              <td>${s.address || '-'}</td>
-              <td>${s.category || '-'}</td>
+              <td><strong>${esc(s.name || '-')}</strong></td>
+              <td>${esc(s.address || '-')}</td>
+              <td>${esc(s.category || '-')}</td>
               <td style="font-size:0.75rem; color:var(--muted)">${s.lat ? `${Number(s.lat).toFixed(4)}, ${Number(s.lng).toFixed(4)}` : '없음'}</td>
-              <td><button class="del-btn" onclick="deleteStore('${s.id}', '${(s.name||'').replace(/'/g,"\\'")}')">삭제</button></td>
+              <td><button class="del-btn" onclick="deleteStore('${s.id}')">삭제</button></td>
             </tr>
           `).join('')}
         </tbody>
@@ -787,7 +790,8 @@
     `
   }
 
-  async function deleteStore(id, name) {
+  async function deleteStore(id) {
+    const st = (storesData || []).concat(pendingData || []).find(x => String(x.id) === String(id)); const name = st ? st.name : '이'
     if (!confirm(`"${name}" 가게를 삭제할까요?\n관련 할인 정보도 함께 삭제됩니다.`)) return
     await db.from('deals').delete().eq('store_id', id)
     const { error } = await db.from('stores').delete().eq('id', id)
@@ -797,7 +801,7 @@
 
   async function loadDeals() {
     const { data, error } = await fetchAll('deals', '*, stores(name)', [{ col: 'created_at', asc: false }, { col: 'id', asc: true }])
-    if (error) { document.getElementById('deals-table').innerHTML = `<p class="empty">오류: ${error.message}</p>`; return }
+    if (error) { document.getElementById('deals-table').innerHTML = `<p class="empty">오류: ${esc(error.message)}</p>`; return }
     dealsData = data || []
     document.getElementById('deals-count').textContent = `${dealsData.length}개`
     renderDeals()
@@ -821,7 +825,7 @@
         <tbody>
           ${dealsData.map(d => `
             <tr>
-              <td><strong>${d.stores?.name || '-'}</strong></td>
+              <td><strong>${esc(d.stores?.name || '-')}</strong></td>
               <td>${drinkBadge(d.drink_type || d['술종류'])}</td>
               <td style="color:var(--danger); font-weight:700">${formatPrice(d.sale_price || d['할인가격'])}</td>
               <td style="color:var(--muted)">${formatPrice(d.original_price)}</td>
@@ -842,8 +846,8 @@
   }
 
   async function loadReports() {
-    const { data, error } = await db.from('reports').select('*').order('created_at', { ascending: false })
-    if (error) { document.getElementById('reports-table').innerHTML = `<p class="empty">오류: ${error.message}</p>`; return }
+    const { data, error } = await fetchAll('reports', '*', [{ col: 'created_at', asc: false }, { col: 'id', asc: true }])
+    if (error) { document.getElementById('reports-table').innerHTML = `<p class="empty">오류: ${esc(error.message)}</p>`; return }
     reportsData = data || []
     document.getElementById('reports-count').textContent = `${reportsData.length}건`
     renderReports()
@@ -868,11 +872,11 @@
         <tbody>
           ${reportsData.map(r => `
             <tr>
-              <td><strong>${r['가게이름'] || '-'}</strong></td>
-              <td style="font-size:0.78rem">${r['주소'] || '-'}</td>
+              <td><strong>${esc(r['가게이름'] || '-')}</strong></td>
+              <td style="font-size:0.78rem">${esc(r['주소'] || '-')}</td>
               <td>${drinkBadge(r['술종류'])}</td>
               <td style="color:var(--danger); font-weight:700">${formatPrice(r['할인가격'])}</td>
-              <td style="font-size:0.78rem; color:var(--muted)">${r['메모'] || '-'}</td>
+              <td style="font-size:0.78rem; color:var(--muted)">${esc(r['메모'] || '-')}</td>
               <td><span class="badge ${r['승인여부'] ? 'badge-confirmed' : 'badge-pending'}">${r['승인여부'] ? '승인됨' : '대기중'}</span></td>
               <td>
                 <button class="del-btn" onclick="deleteReport('${r.id}')">삭제</button>
