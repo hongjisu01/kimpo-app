@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kr.sulssa.app",
+      "sha256_cert_fingerprints": [
+        "AC:D0:12:3C:AE:9C:B4:BF:25:14:59:51:3A:DB:0B:90:BA:3F:B4:F3:5C:3E:FC:A7:3E:5B:94:8F:7D:A5:0A:C8",
+        "0D:D7:45:D7:8B:55:8A:80:BD:0D:5B:32:DA:E7:C9:E0:21:43:6B:19:D3:0D:28:84:0F:4A:B9:B4:0E:3F:A4:4E",
+        "E7:C8:D3:09:53:89:8C:A1:76:16:3E:51:52:0F:29:6F:9E:4D:40:CD:D1:38:72:DD:64:19:D9:4F:EF:C0:D6:5F"
+      ]
+    }
+  }
+]
