@@ -718,6 +718,7 @@
           // 검색 지점 + 가장 가까운 매장 15곳이 한 화면에 들어오게 (350m 안에 가게가 없어도 핀이 보이도록)
           const sb = new kakao.maps.LatLngBounds(); sb.extend(new kakao.maps.LatLng(userLat, userLng))
           ranked.slice().sort((a, b) => a.km - b.km).slice(0, 15).forEach(({ store }) => { const c = storeCoords(store); if (c) sb.extend(new kakao.maps.LatLng(c.lat, c.lng)) })
+          bubbles.forEach(({ store }) => { const c = storeCoords(store); if (c) sb.extend(new kakao.maps.LatLng(c.lat, c.lng)) })  // 정렬 상위 3곳(말풍선)도 항상 포함
           kakaoMap.setBounds(sb, 80, 30, 60, 30); if (kakaoMap.getLevel() < 5) kakaoMap.setLevel(5)
           const pin = document.createElement('div'); pin.className = 'search-pin'; pin.innerHTML = '<span>' + esc(nearbySearchLabel) + '</span>'
           new kakao.maps.CustomOverlay({ map: kakaoMap, position: new kakao.maps.LatLng(userLat, userLng), content: pin, xAnchor: 0.5, yAnchor: 1.1, zIndex: 9 })
