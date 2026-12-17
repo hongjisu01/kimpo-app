@@ -693,7 +693,9 @@
         if (st) buildStoreOverlay(st, false)
       })
     }
-    function initKakaoMap(userLat, userLng, ranked) { kakao.maps.load(() => {
+    let kakaoGen = 0
+    function initKakaoMap(userLat, userLng, ranked) { const gen = ++kakaoGen; kakao.maps.load(() => {
+      if (gen !== kakaoGen) return
       const container = document.getElementById('nearby-map'); if (!container) return
       kakaoOverlays.forEach(o => o.setMap(null)); kakaoOverlays = []
       kakaoMap = new kakao.maps.Map(container, { center: new kakao.maps.LatLng(userLat, userLng), level: 5 })
@@ -713,14 +715,17 @@
         bubbles.forEach(({ store }) => { const c = storeCoords(store); if (c) bounds.extend(new kakao.maps.LatLng(c.lat, c.lng)) })
         if (nearbySearchLabel) {
           // 검색한 곳이 지도 중심: 그 위치로 이동 + 핀 표시
-          kakaoMap.setCenter(new kakao.maps.LatLng(userLat, userLng)); kakaoMap.setLevel(4)
+          // 검색 지점 + 가장 가까운 매장 15곳이 한 화면에 들어오게 (350m 안에 가게가 없어도 핀이 보이도록)
+          const sb = new kakao.maps.LatLngBounds(); sb.extend(new kakao.maps.LatLng(userLat, userLng))
+          ranked.slice().sort((a, b) => a.km - b.km).slice(0, 15).forEach(({ store }) => { const c = storeCoords(store); if (c) sb.extend(new kakao.maps.LatLng(c.lat, c.lng)) })
+          kakaoMap.setBounds(sb, 80, 30, 60, 30); if (kakaoMap.getLevel() < 5) kakaoMap.setLevel(5)
           const pin = document.createElement('div'); pin.className = 'search-pin'; pin.innerHTML = '<span>' + esc(nearbySearchLabel) + '</span>'
-          new kakao.maps.CustomOverlay({ map: kakaoMap, position: new kakao.maps.LatLng(userLat, userLng), content: pin, yAnchor: 1, zIndex: 9 })
+          new kakao.maps.CustomOverlay({ map: kakaoMap, position: new kakao.maps.LatLng(userLat, userLng), content: pin, xAnchor: 0.5, yAnchor: 1.1, zIndex: 9 })
         } else kakaoMap.setBounds(bounds, 96, 36, 44, 36)
         // 지도가 다 그려진 뒤에: 너무 확대되어 한 블록만 보이지 않게 + 겹치는 말풍선은 점 핀으로
         let layoutDone = false
         const layoutOnce = () => {
-          if (layoutDone) return
+          if (layoutDone || gen !== kakaoGen) return
           layoutDone = true
           if (!nearbySearchLabel && kakaoMap.getLevel() < 6) kakaoMap.setLevel(6)
           setTimeout(() => demoteOverlappingBubbles(container), 150)
@@ -729,10 +734,19 @@
           kakao.maps.event.addListener(kakaoMap, 'idle', () => { clearTimeout(t); t = setTimeout(relayoutByZoom, 120) })
         }
         const relayoutByZoom = () => {
+          if (gen !== kakaoGen) return
           const zoomed = kakaoMap.getLevel() <= 5
           const bnd = kakaoMap.getBounds()
           const inView = ranked.filter(r => { const c = storeCoords(r.store); return c && bnd.contain(new kakao.maps.LatLng(c.lat, c.lng)) }).map(r => String(storeId(r.store)))
           // 확대: 전부 말풍선 / 기본: 가까운 순으로 자리가 나는 만큼만 말풍선, 나머진 점
+          if (!inView.length && !relayoutByZoom.fitted) {
+            // 화면 안에 가게가 하나도 없으면: 가장 가까운 5곳이 보이게 한 번 맞추고 안내
+            relayoutByZoom.fitted = true
+            const fb = new kakao.maps.LatLngBounds(); fb.extend(new kakao.maps.LatLng(userLat, userLng))
+            ranked.slice().sort((a, b) => a.km - b.km).slice(0, 5).forEach(({ store }) => { const c = storeCoords(store); if (c) fb.extend(new kakao.maps.LatLng(c.lat, c.lng)) })
+            kakaoMap.setBounds(fb, 80, 30, 60, 30)
+            mapToast('이 근처엔 가게가 없어서 가장 가까운 가게를 보여드려요')
+          }
           const ids = new Set(zoomed ? inView : inView.slice(0, 20))
           kakaoOverlays.filter(o => !o.isMyLocation).forEach(o => o.setMap(null))
           kakaoOverlays = kakaoOverlays.filter(o => o.isMyLocation)
@@ -771,8 +785,12 @@
     function setupNearbyCardClicks() { const list = document.querySelector('#nearby-content .card-list'); if (!list) return; list.addEventListener('click', e => { const card = e.target.closest('.nearby-card'); if (!card?.dataset.storeId) return; const sid = card.dataset.storeId; focusNearbyStore(sid, true); const ov = kakaoOverlays.find(o => o.storeId === sid); if (ov && kakaoMap) kakaoMap.setCenter(ov.getPosition()); openStoreById(sid) }) }
     function openStoreById(id) { const st = stores.find(x => String(storeId(x)) === String(id)); if (st) openModal(st) }
     const NEARBY_LOC_BTN = '<button type="button" class="map-loc-btn" id="map-loc-btn" title="내 위치" aria-label="내 위치" onclick="relocateToMe()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><path d="M12 2.2v3.2M12 18.6v3.2M2.2 12h3.2M18.6 12h3.2"/></svg></button><div class="map-toast" id="map-toast"></div>'
-    async function renderNearby(userLat, userLng, label) { nearbySearchLabel = label || ''; if (!stores.length) { const [sr, dr] = await Promise.all([fetchAll('stores', STORE_COLS), fetchAll('deals', DEAL_COLS)]); stores = (sr.data || []).filter(s => s.is_approved !== false); deals = dr.error ? [] : (dr.data || []) } let ranked = stores.map(store => { const c = storeCoords(store); if (!c) return null; return { store, km: haversineKm(userLat, userLng, c.lat, c.lng) } }).filter(Boolean).sort((a, b) => a.km - b.km); const near = ranked.filter(r => r.km <= 10); const wasFar = !near.length && ranked.length; ranked = near.length ? near.slice(0, 30) : ranked.slice(0, 5); if (!ranked.length) { setNearbyContent('<div class="status-box"><p>주변 가게를 찾을 수 없습니다.</p></div>'); return } const cardsHtml = ranked.map(buildNearbyCard).join(''); setNearbyContent(`<div class="nearby-map-wrap"><div id="nearby-map" class="nearby-map"></div>${NEARBY_LOC_BTN}${MAP_SEARCH_HTML}</div><p class="nearby-section-title">${label ? '📍 ' + esc(label) + ' 주변 · ' : ''}${wasFar ? '10km 안에는 아직 없어서, 가장 가까운 가게를 보여드려요' : '10km 안의 할인 가게'}</p><div class="filters" id="nearby-sort" style="margin:0 0 .5rem"><button class="filter-btn active" data-mode="km" onclick="sortNearbyCards('km')">📍 거리순</button><button class="filter-btn" data-mode="price" onclick="sortNearbyCards('price')">💰 최저가순</button></div><div class="card-list" id="nearby-cards">${cardsHtml}</div>`); window.__nearbyRanked = ranked; initKakaoMap(userLat, userLng, ranked); setupNearbyCardClicks() }
-    function sortNearbyCards(mode) { const list = document.getElementById('nearby-cards'); if (!list || !window.__nearbyRanked) return; const key = r => mode === 'price' ? (minPriceOf(r.store) || 1e9) : r.km; const order = window.__nearbyRanked.slice().sort((a, b) => key(a) - key(b)); order.forEach(r => { const el = list.querySelector(`.nearby-card[data-store-id="${String(storeId(r.store))}"]`); if (el) list.appendChild(el) }); document.querySelectorAll('#nearby-sort .filter-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode)) }
+    const NEARBY_RADIUS_KM = 10, NEARBY_LIMIT = 60
+    let nearbyAll = [], nearbyMode = 'km', nearbyShown = NEARBY_LIMIT, nearbyFar = false, nearbyLat = 0, nearbyLng = 0
+    async function renderNearby(userLat, userLng, label) { nearbySearchLabel = label || ''; if (!stores.length) { const [sr, dr] = await Promise.all([fetchAll('stores', STORE_COLS), fetchAll('deals', DEAL_COLS)]); stores = (sr.data || []).filter(s => s.is_approved !== false); deals = dr.error ? [] : (dr.data || []) } const all = stores.map(store => { const c = storeCoords(store); if (!c) return null; return { store, km: haversineKm(userLat, userLng, c.lat, c.lng) } }).filter(Boolean).sort((a, b) => a.km - b.km); const near = all.filter(r => r.km <= NEARBY_RADIUS_KM); nearbyFar = !near.length && all.length > 0; nearbyAll = near.length ? near : all.slice(0, 5); if (!nearbyAll.length) { setNearbyContent('<div class="status-box"><p>주변 가게를 찾을 수 없습니다.</p></div>'); return } nearbyMode = 'km'; nearbyShown = NEARBY_LIMIT; nearbyLat = userLat; nearbyLng = userLng; setNearbyContent(`<div class="nearby-map-wrap"><div id="nearby-map" class="nearby-map"></div>${NEARBY_LOC_BTN}${MAP_SEARCH_HTML}</div><p class="nearby-section-title" id="nearby-title"></p><div class="filters" id="nearby-sort" style="margin:0 0 .5rem"><button class="filter-btn active" data-mode="km" onclick="sortNearbyCards('km')">📍 거리순</button><button class="filter-btn" data-mode="price" onclick="sortNearbyCards('price')">💰 최저가순</button></div><div class="card-list" id="nearby-cards"></div><div id="nearby-more-wrap" style="text-align:center;margin:.75rem 0"></div>`); paintNearby(); setupNearbyCardClicks() }
+    // 10km 후보 전체를 정렬 → 앞에서 nearbyShown곳만 목록·지도에 함께 그린다
+    function paintNearby() { const list = document.getElementById('nearby-cards'); if (!list) return; const key = r => nearbyMode === 'price' ? (minPriceOf(r.store) || 1e9) : 0; const sorted = nearbyAll.slice().sort((a, b) => (key(a) - key(b)) || (a.km - b.km)); const shown = sorted.slice(0, nearbyShown); const total = sorted.length; list.innerHTML = shown.map(buildNearbyCard).join(''); const title = document.getElementById('nearby-title'); if (title) title.textContent = (nearbySearchLabel ? '📍 ' + nearbySearchLabel + ' 주변 · ' : '') + (nearbyFar ? '10km 안에는 아직 없어서, 가장 가까운 가게를 보여드려요' : '10km 안의 할인 가게 ' + (shown.length < total ? total + '곳 중 ' + shown.length + '곳' : total + '곳')); const more = document.getElementById('nearby-more-wrap'); if (more) more.innerHTML = shown.length < total ? `<button type="button" class="filter-btn" id="nearby-more" onclick="nearbyShown += NEARBY_LIMIT; paintNearby()">더 보기 (남은 ${total - shown.length}곳)</button>` : ''; document.querySelectorAll('#nearby-sort .filter-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === nearbyMode)); window.__nearbyShownList = shown; if (window.kakao && kakao.maps) initKakaoMap(nearbyLat, nearbyLng, shown) }
+    function sortNearbyCards(mode) { if (mode === nearbyMode) return; nearbyMode = mode; nearbyShown = NEARBY_LIMIT; paintNearby() }
     // 장소 검색: 카카오 REST → 실패/빈 결과면 지도 SDK(services)로 한 번 더. 오류 이유는 lastPlaceErr에 남김
     let lastPlaceErr = ''
     async function findPlaces(q) {
