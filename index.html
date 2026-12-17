@@ -427,6 +427,7 @@
     .fs-btn.alt { background:#fff; }
     .fs-btn.go { background:var(--primary, #e8590c); color:#fff; border:none; font-weight:700; }
     .fs-custom { display:flex; flex-direction:column; gap:.5rem; }
+    .fs-custom[hidden] { display:none; }
     .fs-custom input { width:100%; padding:.8rem; border:1px solid #ddd; border-radius:12px; font-size:16px; font-family:inherit; box-sizing:border-box; }
     .fs-close { background:none; border:none; color:#888; padding:.5rem; font-family:inherit; cursor:pointer; }
   </style>
@@ -573,9 +574,10 @@
     function flagItem(type, id) {
       const opts = type === 'review' ? ['욕설·비방', '광고', '거짓 정보'] : ['할인 끝났어요', '가격 바뀜', '폐업했어요']
       const sh = document.getElementById('flag-sheet'), box = document.getElementById('flag-box')
-      box.innerHTML = `<div class="fs-title">${type === 'review' ? '이 후기를 왜 신고하나요?' : '어떤 점이 달라졌나요?'}</div>` + opts.map(o => `<button class="fs-btn" data-r="${o}">${o}</button>`).join('') + `<button class="fs-btn alt" id="fs-custom">직접 입력</button><div class="fs-custom" id="fs-custom-box" hidden><input id="fs-input" maxlength="200" placeholder="내용을 적어주세요 (예: 소주 3,500원으로 올랐어요)" /><button class="fs-btn go" id="fs-send">보내기</button></div><button class="fs-close" id="fs-cancel">닫기</button>`
+      box.innerHTML = `<div class="fs-title">${type === 'review' ? '이 후기를 왜 신고하나요?' : '어떤 점이 달라졌나요?'}</div>` + opts.map(o => `<button class="fs-btn" data-r="${o}">${o}</button>`).join('') + (type === 'review' ? '' : `<div class="fs-custom" id="fs-price-box" hidden><input id="fs-price-input" maxlength="150" placeholder="바뀐 가격이나 메모 (선택, 예: 소주 2,000원으로 변경)" /><button class="fs-btn go" id="fs-price-send">가격 바뀜 신고 보내기</button></div>`) + `<button class="fs-btn alt" id="fs-custom">직접 입력</button><div class="fs-custom" id="fs-custom-box" hidden><input id="fs-input" maxlength="200" placeholder="내용을 적어주세요 (예: 소주 3,500원으로 올랐어요)" /><button class="fs-btn go" id="fs-send">보내기</button></div><button class="fs-close" id="fs-cancel">닫기</button>`
       sh.classList.add('show')
-      box.querySelectorAll('.fs-btn[data-r]').forEach(b => b.onclick = async () => { closeFlagSheet(); await sendFlag(type, id, b.dataset.r) })
+      box.querySelectorAll('.fs-btn[data-r]').forEach(b => b.onclick = async () => { if (type !== 'review' && b.dataset.r === '가격 바뀜') { document.getElementById('fs-price-box').hidden = false; document.getElementById('fs-price-input').focus(); return } closeFlagSheet(); await sendFlag(type, id, b.dataset.r) })
+      const ps = box.querySelector('#fs-price-send'); if (ps) ps.onclick = async () => { const note = document.getElementById('fs-price-input').value.trim(); closeFlagSheet(); await sendFlag(type, id, note ? '가격 바뀜 (' + note + ')' : '가격 바뀜') }
       box.querySelector('#fs-custom').onclick = () => { document.getElementById('fs-custom-box').hidden = false; document.getElementById('fs-input').focus() }
       box.querySelector('#fs-send').onclick = async () => { const v = document.getElementById('fs-input').value; if (await sendFlag(type, id, v)) closeFlagSheet() }
       box.querySelector('#fs-cancel').onclick = closeFlagSheet

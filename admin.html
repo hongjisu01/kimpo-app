@@ -628,6 +628,8 @@
   function happyText(d) { const f = v => v ? String(v).slice(0, 5) : ''; if (d.happy_start && d.happy_end) return `${f(d.happy_start)}~${f(d.happy_end)}`; if (d.is_allday) return '하루 종일'; return '' }
 
   // 🚩 신고함
+  // 한국 시간(KST) 표시: 'YYYY-MM-DD HH:MM'
+  function kst(v) { if (!v) return ''; let s = String(v); if (!/[zZ]|[+-]\d\d(:?\d\d)?$/.test(s)) s += 'Z'; const d = new Date(s); return isNaN(d) ? String(v).slice(0, 16).replace('T', ' ') : d.toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16) }
   let flagsData = []
   async function loadVisits() {
     const el = document.getElementById('visits-box'); if (!el) return
@@ -640,7 +642,7 @@
     const vb = document.getElementById('views-box'); const { data: vt, error: ve } = await db.rpc('store_view_top')
     vb.innerHTML = ve ? `<p class="empty">${esc(ve.message)} (추가기능.sql 실행 필요)</p>` : ((vt || []).length ? `<table class="data-table"><thead><tr><th>가게</th><th>조회</th></tr></thead><tbody>${vt.map(x => `<tr><td>${esc(x.name)}</td><td>${x.views}회</td></tr>`).join('')}</tbody></table>` : '<p class="empty">아직 조회 기록이 없어요</p>')
     const eb = document.getElementById('errors-box'); const { data: er, error: ee } = await db.from('app_errors').select('*').order('created_at', { ascending: false }).limit(30)
-    eb.innerHTML = ee ? `<p class="empty">${esc(ee.message)} (추가기능.sql 실행 필요)</p>` : ((er || []).length ? `<table class="data-table"><thead><tr><th>시각</th><th>오류</th><th>기기</th></tr></thead><tbody>${er.map(x => `<tr><td style="font-size:.75rem;white-space:nowrap">${esc((x.created_at || '').slice(5, 16).replace('T', ' '))}</td><td style="font-size:.8rem">${esc(x.message)}</td><td style="font-size:.7rem;color:#6b7280">${esc((x.ua || '').slice(0, 50))}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">오류 기록 없음 👍</p>')
+    eb.innerHTML = ee ? `<p class="empty">${esc(ee.message)} (추가기능.sql 실행 필요)</p>` : ((er || []).length ? `<table class="data-table"><thead><tr><th>시각</th><th>오류</th><th>기기</th></tr></thead><tbody>${er.map(x => `<tr><td style="font-size:.75rem;white-space:nowrap">${esc(kst(x.created_at).slice(5))}</td><td style="font-size:.8rem">${esc(x.message)}</td><td style="font-size:.7rem;color:#6b7280">${esc((x.ua || '').slice(0, 50))}</td></tr>`).join('')}</tbody></table>` : '<p class="empty">오류 기록 없음 👍</p>')
   }
   async function loadFlags() {
     const el = document.getElementById('flags-table'); if (!el) return
@@ -660,7 +662,7 @@
       const isRev = f.target_type === 'review'; const r = rBy[f.target_id]; const st = sBy[f.target_id]
       const target = isRev ? (r ? `<strong>${esc(r.nickname || '익명')}</strong> ★${r.rating || ''}<br><span style="font-size:0.78rem">${esc(r.comment || '(내용 없음)')}</span>` : '<span style="color:var(--muted)">이미 지운 후기</span>') : (st ? `<strong>${esc(st.name)}</strong><br><span style="font-size:0.75rem;color:var(--muted)">${esc(st.address || '')}</span>` + (dBy[String(st.id)] || []).map(d => `<div style="margin-top:6px;font-size:0.8rem;white-space:nowrap">${esc(d.drink_type)} <input type="number" value="${d.sale_price}" style="width:5.2rem;padding:3px 5px">원 <button class="confirm-btn" onclick="saveFlagDeal('${d.id}',this)">저장</button> <button class="del-btn" onclick="delFlagDeal('${d.id}')">삭제</button></div>`).join('') : '<span style="color:var(--muted)">없는 가게</span>')
       const acts = (isRev && r ? `<button class="del-btn" onclick="deleteFlaggedReview('${esc(f.target_id)}','${f.id}')">후기 삭제</button> ` : '') + (!isRev && st ? `<button class="del-btn" onclick="deleteFlaggedStore('${esc(f.target_id)}')">가게 삭제(폐업)</button> ` : '') + `<button class="confirm-btn" onclick="resolveFlag('${f.id}')">처리 완료</button>`
-      return `<tr><td>${isRev ? '후기 신고' : '가게 정보'}</td><td>${target}</td><td style="font-size:0.82rem">${esc(f.reason)}</td><td style="font-size:0.75rem">${esc((f.created_at || '').slice(0, 10))}</td><td style="white-space:nowrap">${acts}</td></tr>` }).join('')}</tbody></table>`
+      return `<tr><td>${isRev ? '후기 신고' : '가게 정보'}</td><td>${target}</td><td style="font-size:0.82rem;white-space:normal;word-break:break-word;overflow-wrap:anywhere;min-width:9rem;max-width:18rem">${esc(f.reason)}</td><td style="font-size:0.75rem;white-space:nowrap">${esc(kst(f.created_at))}</td><td style="white-space:nowrap">${acts}</td></tr>` }).join('')}</tbody></table>`
   }
   // Supabase는 한 번에 1,000행까지만 주므로 끝까지 나눠서 받는다
   async function fetchAll(table, cols, order) {
