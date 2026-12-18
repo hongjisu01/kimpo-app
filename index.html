@@ -613,7 +613,7 @@
     function setSort(v) { sortMode = v; renderHome() }
     function buildSortBar() {
       const cnt = {}; stores.forEach(s => { const r = regionOf(s); if (r) cnt[r] = (cnt[r] || 0) + 1 })
-      const regs = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])
+      const regs = Object.keys(cnt).sort((a, b) => a.localeCompare(b, 'ko'))
       if (regionFilter && !cnt[regionFilter]) regionFilter = ''
       return `<div class="sortbar"><select aria-label="지역" onchange="setRegion(this.value)"><option value="">📍 전체 지역</option>${regs.map(r => `<option value="${esc(r)}"${r === regionFilter ? ' selected' : ''}>${esc(r)} (${cnt[r]})</option>`).join('')}</select><select aria-label="정렬" onchange="setSort(this.value)"><option value="기본"${sortMode === '기본' ? ' selected' : ''}>⏰ 해피아워 우선</option><option value="가격"${sortMode === '가격' ? ' selected' : ''}>💰 가격 낮은순</option></select></div>`
     }
