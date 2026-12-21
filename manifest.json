@@ -2,7 +2,7 @@
   "id": "/",
   "name": "술싸 · 우리 동네 술 할인",
   "short_name": "술싸",
-  "description": "우리 동네 소주, 맥주, 막걸리 할인 술집과 해피아워 정보를 한눈에. 내 주변 최저가 술집 찾기.",
+  "description": "우리 동네 소주, 맥주, 막걸리 할인 술집과 시간대 할인 정보를 한눈에. 내 주변 최저가 술집 찾기.",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "/",
@@ -19,8 +19,8 @@
   ],
   "screenshots": [
     { "src": "/screenshots/home.png", "sizes": "480x945", "type": "image/png", "form_factor": "narrow", "label": "내 주변 할인 술집 한눈에" },
-    { "src": "/screenshots/store-detail.png", "sizes": "480x945", "type": "image/png", "form_factor": "narrow", "label": "가게별 할인가와 해피아워" },
-    { "src": "/screenshots/happy-hour.png", "sizes": "480x945", "type": "image/png", "form_factor": "narrow", "label": "지금 진행 중인 해피아워" },
+    { "src": "/screenshots/store-detail.png", "sizes": "480x945", "type": "image/png", "form_factor": "narrow", "label": "가게별 할인가와 시간대 할인" },
+    { "src": "/screenshots/happy-hour.png", "sizes": "480x945", "type": "image/png", "form_factor": "narrow", "label": "지금 할인 중인 가게" },
     { "src": "/screenshots/owner-register.png", "sizes": "480x945", "type": "image/png", "form_factor": "narrow", "label": "사장님 무료 등록" }
   ]
 }

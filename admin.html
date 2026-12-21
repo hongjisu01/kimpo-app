@@ -515,7 +515,7 @@
             </select>
             <input type="number" id="add-sale-price" placeholder="할인가격 (원) *" />
             <input type="number" id="add-orig-price" placeholder="원래가격 (원)" />
-            <input type="text" id="add-happy" placeholder="해피아워 (예: 17:00~19:00)" />
+            <input type="text" id="add-happy" placeholder="할인 시간대 (예: 17:00~19:00)" />
             <input type="text" id="add-menu" class="full" placeholder="주메뉴 (예: 곱창, 막창, 양념구이)" />
           </div>
           <button class="add-btn" id="add-store-btn" onclick="addStore()">가게 추가하기</button>
@@ -820,7 +820,7 @@
             <th>술종류</th>
             <th>할인가</th>
             <th>원가</th>
-            <th>해피아워</th>
+            <th>할인 시간대</th>
             <th>삭제</th>
           </tr>
         </thead>
@@ -929,7 +929,7 @@
 
       const dealRow = { store_id: newStore.id, drink_type: drinkType, sale_price: salePrice }
       if (origPrice) dealRow.original_price = origPrice
-      if (happy) { const m = happy.replace(/\s/g,'').match(/^(\d{1,2}):(\d{2})[~\-](\d{1,2}):(\d{2})$/); if (!m) { alert('해피아워는 17:00~19:00 처럼 적어주세요.'); return } dealRow.happy_start = `${m[1].padStart(2,'0')}:${m[2]}`; dealRow.happy_end = `${m[3].padStart(2,'0')}:${m[4]}` }
+      if (happy) { const m = happy.replace(/\s/g,'').match(/^(\d{1,2}):(\d{2})[~\-](\d{1,2}):(\d{2})$/); if (!m) { alert('할인 시간대는 17:00~19:00 처럼 적어주세요.'); return } dealRow.happy_start = `${m[1].padStart(2,'0')}:${m[2]}`; dealRow.happy_end = `${m[3].padStart(2,'0')}:${m[4]}` }
 
       const { error: dealErr } = await db.from('deals').insert(dealRow)
       if (dealErr) throw dealErr
